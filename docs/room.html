@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PlantDoctor — simulasi investigasi heat exchanger dan serah terima shift.">
+<title>PlantDoctor / HX Service Room</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f2e9;--sub:#a6b7ac;--bg:#141a17;--line:#333d34;--panel:#1d2520;--acid:#d9ef84;--orange:#ffae6b}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:20px 20px 32px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:12px}h1{font-size:clamp(26px,4.2vw,42px);letter-spacing:-.045em;margin:0}.tag{font:700 .78rem ui-monospace,monospace;letter-spacing:.1em;color:var(--acid)}.header-sub{margin:4px 0;color:var(--sub)}h2{margin:0 0 9px;font-size:20px}.layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:14px;margin:14px 0}.panel,.world{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}.panel{padding:14px}.world{position:relative;min-height:305px}.map{position:relative;min-height:325px;aspect-ratio:16/11;overflow:hidden;background:#202a21}canvas{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:manipulation}.hotspot{position:absolute;transform:translate(-50%,-50%);border-radius:4px;padding:3px 6px;color:#111810;background:var(--acid);font-size:13px;min-height:33px;white-space:nowrap;box-shadow:0 0 0 2px #28382280}.hotspot:hover{background:#e9f5ab}.walks{padding:11px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}button,select,textarea{font:inherit;color:var(--ink);background:#29382e;border:1px solid #4c5b4e;border-radius:6px}button{padding:8px 10px;cursor:pointer;font-weight:650;min-height:42px}button:hover:not(:disabled){border-color:var(--acid)}button:disabled{opacity:.47;cursor:not-allowed}select{padding:8px 6px;min-height:42px}.primary{background:var(--acid);color:#161f13;border-color:var(--acid)}.alt{background:#373320;border-color:#726548}.actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}.metric{font:700 clamp(24px,4vw,34px) ui-monospace,monospace;color:var(--acid);margin:5px 0}.caption,.muted{color:var(--sub);margin:5px 0}.trend svg{display:block;width:100%;height:auto;background:#15201a;border:1px solid #38483b;border-radius:6px}.status{min-height:25px;margin:6px 0;color:var(--orange);font-size:.9rem}.notebook{margin-top:12px}.notebook ol{padding-left:24px;margin:4px 0 10px}.notebook li{margin-bottom:6px}.notebook textarea{display:block;padding:8px;width:100%;min-height:65px;margin:6px 0}.foot{color:var(--sub);font-size:.86rem;margin:9px 0}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:2px}#review{border-left:3px solid var(--acid);padding-left:10px}
+@media(max-width:760px){main{padding:12px}.layout{grid-template-columns:1fr}.map{min-height:290px;aspect-ratio:4/3}.world{min-height:0}.walks{padding:8px}.walks button{font-size:.85rem;padding:6px 7px}.header-sub{font-size:.9rem}}
+</style>
+<main>
+<header><div><div class="tag">PLANTDOCTOR / BAY 04</div><h1>Ruang HX</h1><p class="header-sub">Uji perubahan, bandingkan hasil, serahkan catatan shift.</p></div>
+<label><span class="tag">Shift</span><br><select id="scenario" aria-label="Pilih shift"><option>HX-11</option><option>HX-12</option><option>HX-13</option></select></label></header>
+<div class="layout">
+<section class="world" aria-label="Ruang mesin tiga dimensi">
+<div id="map" class="map"><canvas id="scene" aria-hidden="true"></canvas><div id="pins"></div></div>
+<nav id="walks" class="walks" aria-label="Pindah stasiun"><span class="tag">JALAN KE</span></nav>
+</section>
+<section class="panel" aria-label="Stasiun dan tren">
+<div class="tag" id="at">PANEL</div><h2 id="station">Tren outlet</h2>
+<div class="metric" id="reading">--</div><p class="caption" id="detail"></p>
+<div class="trend"><svg viewBox="0 0 320 104" role="img" aria-label="Tren suhu yang terbaca pada panel">
+<path d="M37 13H311 M37 45H311 M37 77H311" stroke="#3f4e41" fill="none"/>
+<g fill="#a6b7ac" font-size="12"><text x="5" y="17">70°</text><text x="5" y="49">63°</text><text x="5" y="81">56°</text><text x="39" y="98">tren terbaru / °C</text></g>
+<polyline id="graph" fill="none" stroke="#d9ef84" stroke-width="2.8" stroke-linejoin="round"/>
+</svg></div>
+<p class="status" id="hint" aria-live="polite"></p>
+<div class="actions"><button class="primary" id="action" type="button"></button><button id="sample" type="button">Catat pembacaan</button></div>
+</section></div>
+<section class="panel notebook"><h2>Serah terima</h2><p class="muted" id="empty">Belum ada catatan. Coba catat kondisi awal sebelum menjalankan uji.</p><ol id="log"></ol>
+<label for="notes">Catatanmu <span class="muted">(opsional)</span></label><textarea id="notes" maxlength="600" placeholder="Apa yang berubah setelah diuji? Apa yang belum bisa dipastikan?"></textarea>
+<div class="actions"><button id="finish" type="button">Serahkan shift</button><button id="restart" type="button">Mulai lagi</button></div>
+<p id="review" aria-live="polite" hidden></p></section>
+<p class="foot">Simulasi edukasi. Angka, mode uji, dan respons waktu di sini bukan prosedur operasi pabrik.</p>
+</main>
+<script>
+"use strict";
+const PlantRoomModel = (() => {
+  const cp = 4180;
+  const modes = {
+    "HX-11": { flow: 0.96, ua: 4180, bias: 0, dp: 22 },
+    "HX-12": { flow: 2, ua: 2174, bias: 0, dp: 31.5 },
+    "HX-13": { flow: 2, ua: 4180, bias: 6.2, dp: 22 },
+  };
+  const hold = x => Math.round(x * 100) / 100;
+  function equilibrium(flow, ua) {
+    const hot = 2 * cp, cold = flow * cp;
+    const cmin = Math.min(hot, cold), cr = cmin / Math.max(hot, cold), ntu = ua / cmin;
+    const e = Math.exp(-ntu * (1 - cr));
+    const eff = Math.abs(1 - cr) < 1e-9 ? ntu / (1 + ntu) : (1 - e) / (1 - cr * e);
+    const q = eff * cmin * 60;
+    return { hot: 80 - q / hot, cold: 20 + q / cold, duty: q / 1000 };
+  }
+  function create(id = "HX-11") {
+    if (!Object.hasOwn(modes, id)) throw new Error("Unknown shift");
+    const m = modes[id];
+    const initial = equilibrium(m.flow, m.ua);
+    return { id, t:0, mode:"normal", flow:m.flow, temp:initial.hot, aim:initial.hot, 
+      bias:m.bias, pressure:m.dp, ua:m.ua, initial:initial.hot + m.bias,
+      samples:[], records:[], testAt:null, finished:false };
+  }
+  function setTest(s, on) {
+    if (s.finished || (on && s.mode === "test") || (!on && s.mode === "normal")) return;
+    s.mode = on ? "test" : "normal";
+    if (on) s.testAt = s.t;
+  }
+  function step(s, dt = .2) {
+    if (s.finished) return;
+    s.t += dt;
+    const targetFlow = s.mode === "test" ? 2.45 : modes[s.id].flow;
+    s.flow += (targetFlow - s.flow) * (1 - Math.exp(-dt / 1.1));
+    const target = equilibrium(s.flow, s.ua);
+    s.aim = target.hot;
+    s.temp += (target.hot - s.temp) * (1 - Math.exp(-dt / 2.4));
+    s.samples.push({ t:s.t, indicated:s.temp+s.bias });
+    if (s.samples.length > 100) s.samples.shift();
+  }
+  function record(s, at) {
+    if (s.finished) return null;
+    const r = { at,t:hold(s.t), m:s.mode, outlet:hold(s.temp+s.bias) };
+    if (at === "pompa") r.flow = hold(s.flow);
+    if (at === "exchanger") { r.ref=hold(s.temp);r.dp=s.pressure; }
+    s.records.push(r);
+    return r;
+  }
+  function review(s) {
+    const ref = s.records.filter(r=>r.at==="exchanger");
+    const baseline = s.records.find(r=>r.at==="pompa"&&r.m==="normal"&&(s.testAt===null || r.t<=s.testAt));
+    const test = s.records.find(r=>r.at==="pompa"&&r.m==="test"&&r.t-(s.testAt??Infinity)>=5);
+    const drift = ref.some(r=>r.outlet-r.ref>2);
+    const useful = ref.length + (baseline ? 1 : 0);
+    const result = drift ? "Sensor panel dan referensi berbeda. Penurunan tren panel saja nggak membuktikan kondisi alat pulih."
+      : baseline && test && baseline.flow<1.5 && baseline.outlet-test.outlet>2.5 ? "Aliran awal rendah. Saat aliran uji naik, suhu outlet turun. Data mendukung gangguan aliran."
+      : ref.some(r=>r.dp>28) && test ? "Beda tekanan tinggi meski aliran uji tersedia. Fouling masuk akal dalam kasus ini; jangan nyatakan penyebab pasti dari satu angka."
+      : "Catatanmu belum memisahkan gangguan alat dari pengukuran. Bandingkan data awal, data setelah respons stabil, dan sensor pembanding.";
+    return {result,useful};
+  }
+  return { create, equilibrium, step, setTest, record, review };
+})();
+if (typeof module!=="undefined") module.exports=PlantRoomModel;
+
+"use strict";
+window.drawPlantRoom = (() => {
+  const tints = (hex,k) => {
+    const n=parseInt(hex.slice(1),16);
+    return 'rgb('+[n>>16,(n>>8)&255,n&255].map(c=>Math.min(255,Math.round(c*k))).join(',')+')';
+  };
+  function draw(canvas, player, state, animTime, pins) {
+    const css = canvas.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+    const w=css.width,h=css.height;
+    if (!w||!h) return;
+    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    }
+    const ctx=canvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const scale=Math.min(w/13.0,h/8.8);
+    const project=(x,y,z) => [w*.51+scale*(x+.61*z),h*.56+scale*(.29*z-.36*x-.92*y)];
+    const poly=(p,fill,stroke="#26322b")=>{
+      ctx.beginPath();p.map(q=>project(...q)).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+    };
+    const line=(p,color,thick=1)=>{
+      ctx.beginPath();p.map(q=>project(...q)).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.lineCap="round";ctx.stroke();
+    };
+    const label=(s,x,y,z,color="#c0d2bf",size=11)=>{
+      const [a,b]=project(x,y,z);ctx.font="bold "+size+"px ui-monospace,monospace";ctx.fillStyle=color;ctx.fillText(s,a,b);
+    };
+    const box=(x,y,z,sx,sy,sz,color)=>{
+      const a=x-sx/2,b=x+sx/2,c=z-sz/2,d=z+sz/2,e=y+sy;
+      poly([[a,y,c],[a,y,d],[a,e,d],[a,e,c]],tints(color,.63));
+      poly([[a,y,d],[b,y,d],[b,e,d],[a,e,d]],tints(color,.87));
+      poly([[a,e,c],[a,e,d],[b,e,d],[b,e,c]],tints(color,1.16));
+    };
+    function tube(x,y,z,r,len,color){
+      const n=16, ring=(xx,i)=>[xx,y+r*Math.cos(i/n*2*Math.PI),z+r*Math.sin(i/n*2*Math.PI)];
+      for(let i=0;i<n;i++) {
+        if(Math.sin((i+.5)/n*2*Math.PI)<-.1)continue;
+        poly([ring(x,i),ring(x+len,i),ring(x+len,i+1),ring(x,i+1)],tints(color,.68+.39*(.5+.5*Math.cos((i+.5)/n*2*Math.PI))),null);
+      }
+      poly(Array.from({length:n},(_,i)=>ring(x,i)),tints(color,.74));
+      poly(Array.from({length:n},(_,i)=>[x-.015,y+.61*(ring(x,i)[1]-y),z+.61*(ring(x,i)[2]-z)]),tints(color,.94));
+    }
+    ctx.fillStyle="#202a21";ctx.fillRect(0,0,w,h);
+    poly([[-5.3,0,-2.7],[-5.3,2.65,-2.7],[5.2,2.65,-2.7],[5.2,0,-2.7]],"#39473a");
+    poly([[-5.3,0,-2.7],[-5.3,2.65,-2.7],[-5.3,2.65,.7],[-5.3,0,.7]],"#314033");
+    poly([[-5.3,0,-2.7],[-5.3,0,3.7],[5.2,0,3.7],[5.2,0,-2.7]],"#525a47");
+    poly([[-5.3,0,3.7],[5.2,0,3.7],[5.2,-.18,3.7],[-5.3,-.18,3.7]],"#273429");
+    for(let x=-5;x<=5;x++) line([[x,.006,-2.65],[x,.006,3.65]],"#465345");
+    for(let z=-2.6;z<=3.6;z+=.86) line([[-5.22,.008,z],[5.15,.008,z]],"#465345");
+    line([[-4.7,.013,2.72],[4.65,.013,2.72]],"#a19765",Math.max(1,scale*.04));
+    for(let x=-4.8;x<4.7;x+=.5) line([[x,.014,2.72],[x+.26,.014,2.41]],"#a19765",Math.max(1,scale*.034));
+    line([[-5.22,1.8,-2.68],[5.14,1.8,-2.68]],"#252f28",scale*.09);
+    line([[-5.22,1.86,-2.665],[5.14,1.86,-2.665]],"#74816a",scale*.025);
+    for(let i=-4;i<5;i+=2) {line([[i,.17,-2.66],[i,2.5,-2.66]],"#4b5947");box(i,2.02,-2.58,.26,.06,.18,"#b4a46d")}
+    const fluid=state.mode==="test"?"#cfdb72":"#80b2a5";
+    const hot=state.temp+state.bias>62?"#d18a66":"#aa9a66";
+    line([[-1.85,.77,-1.7],[1.18,.77,-1.7],[1.18,.48,-.82],[4.25,.48,-.82]],"#2b4036",scale*.23);
+    line([[-1.85,.79,-1.7],[1.18,.79,-1.7],[1.18,.50,-.82],[4.25,.50,-.82]],fluid,scale*.145);
+    line([[-.96,1.34,-1.20],[-.96,1.34,-2.14],[3.8,1.34,-2.14]],hot,scale*.10);
+    box(-3.7,0,-.82,1.55,.83,.85,"#526455");box(-3.7,.82,-.86,1.43,.13,.95,"#6d7a62");
+    box(-3.7,.92,-1.0,1.23,.73,.29,"#344c41");box(-3.7,1.01,-.83,1.05,.48,.045,"#9ab474");
+    line([[-4.18,1.14,-.79],[-3.91,1.22,-.79],[-3.56,1.15+(state.temp-58)*.015,-.79],[-3.2,1.24+(state.temp-58)*.015,-.79]],"#234535",1.4);
+    label("BAY 04",-4.16,.65,-.37,"#d7dab3",Math.max(8,scale*.20));
+    box(-.25,0,-.45,2.75,.19,1.18,"#475846");
+    box(-1.14,.13,-.47,.20,.45,.86,"#74816a");box(.61,.13,-.47,.20,.45,.86,"#74816a");
+    tube(-1.42,.87,-.45,.55,2.33,"#849187");tube(-1.46,.87,-.45,.57,.14,"#a7a994");tube(.73,.87,-.45,.57,.15,"#a7a994");
+    box(-.55,1.36,-.57,.17,.29,.20,"#94aa8c");box(.31,1.36,-.38,.17,.28,.20,"#98ac8d");
+    label("HX",-.47,1.12,.12,"#e0e4cc",Math.max(9,scale*.23));
+    box(3.19,0,-.12,2.22,.19,1.18,"#485746");box(3.15,.19,-.11,1.69,.19,.81,"#5b6e59");
+    tube(2.48,.69,-.12,.38,1.23,state.mode==="test"?"#a5ac62":"#738f75");
+    tube(2.43,.69,-.12,.27,.11,"#4d6354");
+    const [cx,cy]=project(2.4,.69,-.12);
+    ctx.beginPath();ctx.arc(cx,cy,Math.max(2,scale*.102),0,2*Math.PI);ctx.fillStyle="#182e26";ctx.fill();
+    ctx.strokeStyle=fluid;ctx.lineWidth=1.2;
+    for(let x=0;x<3;x++){const a=animTime*state.flow*3+x*2.094;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*scale*.016,cy+Math.sin(a)*scale*.016);ctx.lineTo(cx+Math.cos(a)*scale*.10,cy+Math.sin(a)*scale*.10);ctx.stroke();}
+    box(4.12,.17,-.19,.36,1.18,.40,"#655f42");box(4.12,.98,.025,.29,.15,.05,state.mode==="test"?"#dfe984":"#cbaa64");
+    label("P-04",2.85,.41,.44,"#d7dab3",Math.max(8,scale*.19));
+    const bob=player.walking?Math.abs(Math.sin(animTime*11))*.09:0;
+    const [shx,shy]=project(player.x,.01,1.46);ctx.beginPath();ctx.ellipse(shx,shy,scale*.33,scale*.13,0,0,7);ctx.fillStyle="#121c154d";ctx.fill();
+    box(player.x-.13,.02,1.45,.20,.32,.22,"#233f33");box(player.x+.13,.02,1.45,.20,.32,.22,"#233f33");
+    box(player.x,.31+bob,1.45,.48,.43,.31,"#b3b666");box(player.x,.74+bob,1.45,.35,.23,.31,"#dac776");
+    box(player.x,.80+bob,1.65,.28,.09,.07,"#e9d68a");
+    for(const s of pins){const [x,y]=project(s.x,s.y,s.z);s.element.style.left=x+"px";s.element.style.top=y+"px";}
+  }
+  return draw;
+})();
+
+"use strict";
+(() => {
+ const M=PlantRoomModel,$=id=>document.getElementById(id);
+ const descriptions={
+   panel:{title:"Tren outlet",label:"Panel",x:-3.70, pin:[-3.69,1.73,-.68]},
+   exchanger:{title:"Sensor & ΔP",label:"Heat exchanger",x:-.20,pin:[-.25,1.79,-.35]},
+   pompa:{title:"Laju alir dingin",label:"Pompa",x:3.44,pin:[3.41,1.39,-.02]},
+ };
+ let state=M.create(), player={x:descriptions.panel.x,walking:false}, destination="panel", active="panel", last=null, dtBucket=0;
+ const fmt=(x,n=1)=>x.toLocaleString("id-ID",{minimumFractionDigits:n,maximumFractionDigits:n});
+ const pins=Object.entries(descriptions).map(([key,s])=>{
+   function make(parent,cls) {
+     const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=s.label;b.onclick=()=>walk(key);parent.append(b);return b;
+   }
+   const element=make($("pins"),"hotspot"), nav=make($("walks"),"");
+   return {key,x:s.pin[0],y:s.pin[1],z:s.pin[2],element,nav};
+ });
+ function walk(key){
+   destination=key;
+   if(active!==destination){player.walking=true;active=null;}
+   update();
+ }
+ function update(){
+   const a=active, d=descriptions[a??destination], shown=state.temp+state.bias;
+   $("at").textContent=a?d.label.toUpperCase():"MENUJU "+d.label.toUpperCase();
+   $("station").textContent=d.title;
+   let hint="", primary="Jalan ke pompa", disabled=false;
+   if(!a){ $("reading").textContent="–";$("detail").textContent="Jalan ke stasiun untuk ambil bacaan.";disabled=true; }
+   else if(a==="panel"){
+    $("reading").textContent=fmt(shown)+" °C";$("detail").textContent="Sensor panel • target latihan ≤ 62 °C";hint=state.mode==="test"?"Uji aktif; pantau perubahan sebelum menilai hasil.":"Ambil data awal, lalu cek aliran atau sensor pembanding.";
+   }else if(a==="exchanger"){
+    $("reading").textContent=fmt(state.temp)+" °C";$("detail").textContent="Sensor pembanding · ΔP sisi panas "+fmt(state.pressure)+" kPa";hint="Cocokkan bacaan ini dengan sensor panel.";
+   }else{
+    $("reading").textContent=fmt(state.flow,2)+" kg/s";$("detail").textContent="Laju alir sisi dingin";
+    primary=state.mode==="test"?"Hentikan uji":"Jalankan uji aliran";
+    const settled=state.testAt!==null&&state.t-state.testAt>=5;
+    hint=state.mode==="test"?(settled?"Respons sudah cukup stabil untuk dibandingkan.":"Tunggu sekitar 5 detik, baru catat respons."):"Normal • Catat laju alir dan suhu awal sebelum uji.";
+   }
+   if(state.finished){hint="Shift diserahkan. Mulai lagi untuk mencoba rute lain.";disabled=true;}
+   $("hint").textContent=hint;
+   $("action").textContent=primary;$("action").disabled=disabled;$("sample").disabled=!a||state.finished;
+   $("finish").disabled=state.finished||state.records.length===0;
+   $("notes").readOnly=state.finished;
+   const vs=state.samples.length?state.samples:[{indicated:state.initial}];
+   const y=t=>Math.max(7,Math.min(89,13+(70-t)*64/14));
+   const xs=vs.length===1?["37,"+y(vs[0].indicated),"311,"+y(vs[0].indicated)]:vs.map((v,i)=>(37+i/(vs.length-1)*274)+","+y(v.indicated));
+   $("graph").setAttribute("points",xs.join(" "));
+   $("graph").setAttribute("stroke",shown<=62?"#d9ef84":"#ffae6b");
+   for(const p of pins){p.nav.setAttribute("aria-current",String(active===p.key));p.nav.className=active===p.key?"alt":"";}
+ }
+ $("action").onclick=()=>{
+   if(active!=="pompa"){walk("pompa");return;}
+   M.setTest(state,state.mode!=="test");update();
+ };
+ $("sample").onclick=()=>{
+   if(!active)return;
+   const item=M.record(state,active);
+   if(!item)return;
+   $("empty").hidden=true;
+   const li=document.createElement("li");
+   li.textContent=(item.m==="test"?"Uji":"Normal")+" · "+descriptions[active].label+" · panel "+fmt(item.outlet)+" °C"+
+    (item.flow===undefined?"":" · aliran "+fmt(item.flow,2)+" kg/s")+
+    (item.ref===undefined?"":" · sensor pembanding "+fmt(item.ref)+" °C · ΔP "+fmt(item.dp)+" kPa");
+   $("log").append(li);update();
+ };
+ $("finish").onclick=()=>{
+   const r=M.review(state);state.finished=true;
+   $("review").hidden=false;$("review").textContent=r.result+(state.mode==="test"?" Catatan tambahan: shift diserahkan saat mode uji masih aktif.":"");
+   update();$("review").setAttribute("tabindex","-1");$("review").focus();
+ };
+ function reset() {
+   state=M.create($("scenario").value);player.x=descriptions.panel.x;player.walking=false;
+   active=destination="panel";$("log").replaceChildren();$("empty").hidden=false;
+   $("notes").value="";$("review").hidden=true;update();
+ }
+ $("scenario").onchange=reset;$("restart").onclick=reset;
+ document.addEventListener("keydown",e=>{
+   if(e.target.matches("input,textarea,select,button"))return;
+   const ordered=["panel","exchanger","pompa"];const i=ordered.indexOf(destination);
+   if(e.key==="ArrowLeft"&&i>0){e.preventDefault();walk(ordered[i-1]);}
+   if(e.key==="ArrowRight"&&i<2){e.preventDefault();walk(ordered[i+1]);}
+ });
+ function frame(ms){
+   const sec=ms/1000, dt=last===null?0:Math.min(.07,sec-last);last=sec;
+   if(player.walking){
+     const dx=descriptions[destination].x-player.x;
+     if(Math.abs(dx)<dt*5.3 || window.matchMedia("(prefers-reduced-motion: reduce)").matches){player.x=descriptions[destination].x;player.walking=false;active=destination;update();}
+     else player.x+=Math.sign(dx)*dt*5.3;
+   }
+   dtBucket+=dt;
+   if(dtBucket>=.20){M.step(state,.20);dtBucket-=.20;update();}
+   window.drawPlantRoom($("scene"),player,state,sec,pins);
+   requestAnimationFrame(frame);
+ }
+ reset();requestAnimationFrame(frame);
+})();
+</script>
+</html>
