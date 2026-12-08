@@ -24,9 +24,32 @@ python -m unittest discover -s tests -v
 
 The demo uses synthetic water-like measurements, including an artificial cold-outlet sensor bias. It does not contain plant data or trained AI. Expected cases: balanced at 167.2 kW per side and biased at 15% residual. Unit tests check arithmetic and input handling, not real-world diagnostic accuracy.
 
+## Experiment: screening with measurement uncertainty
+
+Run the opt-in demo; the default `python -m plantdoctor` still produces the original two scenarios.
+
+```sh
+python -m plantdoctor --uncertainty
+```
+
+The demo applies the same synthetic standard uncertainties to every case: **0.01 kg/s** for each flow and **0.15 °C** for each temperature reading. The JSON contains the original point decision alongside the uncertainty-aware result. Residuals in the JSON are fractions; the table converts them to percent.
+
+| Case | Point residual | Expanded interval (`k=2`) | Screening result |
+|---|---:|---:|---|
+| Balanced | 0.00% | −3.32% to 3.32% | Consistent |
+| Near threshold | +5.50% | 2.29% to 8.71% | Insufficient evidence |
+| Synthetic sensor bias | +15.00% | 11.97% to 18.03% | Imbalance |
+
+For the Python API, import `MeasurementUncertainty` and `screen_with_uncertainty` from `plantdoctor.uncertainty`. Uncertainties are **one standard deviation** in the same units as the corresponding `Reading` field. The optional keyword arguments retain the base model's heat capacities, minimum useful duty and illustrative 5% screening tolerance; `k` controls how many standard uncertainties to show on either side of the residual.
+
+The method propagates independent flow and temperature uncertainties to each duty and then to the signed residual using first-order sensitivities ([JCGM 100:2008, §5.1](https://www.bipm.org/documents/20126/2071204/JCGM_100_2008_E.pdf/cb0ef43f-baa5-11cf-3f85-4dcd86f77bd6#page=31)). An interval wholly within the tolerance is consistent with the model. An interval wholly outside on one side indicates imbalance. An interval crossing a threshold calls for more evidence. The screen also abstains if marginal expanded lower bounds allow nonpositive flow, reversed heat duty, or both duties below the minimum useful duty. These are domain checks, not a joint confidence region. A nominal reading already outside that domain stays `out_of_scope`.
+
+This is a linearized illustration, not a calibrated confidence interval. It assumes independent readings and known heat capacities, and does not account for shared sensor calibration, heat losses, or transients. It neither establishes safe operation nor identifies the cause of an imbalance.
+
 ## Research roadmap
 - [x] Initial deterministic energy-balance residual and synthetic example
-- [ ] Measurement uncertainty propagation and threshold calibration
+- [x] Initial independent-measurement uncertainty propagation for steady-state residuals
+- [ ] Correlated measurement uncertainty and threshold calibration
 - [ ] Simulated transient processes and fault injection
 - [ ] Benchmark on appropriately licensed public process datasets
 - [ ] Compare statistical baselines and physics-informed methods; report false alarms, recall and detection delay
