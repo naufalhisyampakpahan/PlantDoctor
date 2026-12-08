@@ -1,0 +1,56 @@
+const {mkdirSync}=require("node:fs");
+mkdirSync("qa-output",{recursive:true});
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{
+ const b=await chromium.launch({args:['--enable-unsafe-swiftshader'],headless:true});
+ try{
+  const p=await b.newPage({viewport:{width:1366,height:768}});p.setDefaultTimeout(18000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));const outside=[];
+  p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8130/')&&!r.url().startsWith('data:'))outside.push(r.url());});
+  await p.goto('http://127.0.0.1:8130/?desktop=1&qa=1');
+  const button=n=>p.getByRole('button',{name:n,exact:true});
+  await button('Kompleks susu · Shift 02').click();
+  const get=()=>p.evaluate(()=>window.plantQaDairy());
+  const at=async(x,panel,reverse=true)=>{
+   await p.evaluate(({x,reverse})=>window.plantQaView(reverse?{at:[x,1.55,29.20],target:[x,1.083,30.293]}:{at:[x,1.55,27.15],target:[x,1.085,25.915]}),{x,reverse});
+   await p.locator('#target-tag').getByText(panel,{exact:true}).waitFor();
+   await p.keyboard.press('e');await p.getByRole('dialog',{name:panel}).waitFor();
+  };
+  const close=()=>button('Kembali ke lantai').click();
+  const cool=()=>at(0,'CH-21 · PENDINGIN BERSAMA');
+  const lab=()=>at(-5.15,'LM-21 · LAB MUTU');
+  const cold=()=>at(5.2,'GD-21 · GUDANG DINGIN');
+  const release=()=>at(5.6,'QA-01 · BUKTI DAN LOT',false);
+  const feed=()=>at(-1.9,'TK-12 · BUFFER DAN UMPAN',false);
+  const lot=id=>p.getByLabel('Pilih lot').selectOption(id);
+  const feedback=words=>p.locator('#dairy-station-feedback').getByText(words).waitFor();
+  assert.equal((await get()).mode,'lab');assert(await p.locator('#dairy-services').isVisible());
+  await cool();await button('Utamakan gudang').click();await feedback(/utamakan gudang/);await close();
+  await feed();await button('50 kg/menit').click();await close();
+  await p.evaluate(()=>window.plantQaView({at:[1.35,1.58,26.9],target:[-.15,1.40,30.7]}));
+  await p.waitForTimeout(350);await p.screenshot({path:'qa-output/PlantDoctor-Shift02-Pendingin.png'});
+  await release();await lot('A21');await button('Beri izin kirim').click();await feedback(/belum dibaca/);await close();
+  await cold();await lot('A21');await button('Ambil sampel lot').click();await feedback(/dicatat/);await close();
+  await lab();await button('Mulai uji sampel yang dibawa').click();await feedback(/mulai uji/);await close();
+  await p.keyboard.press('p');await button('Lanjut shift').waitFor();const paused=await get();
+  await p.waitForTimeout(1200);assert.deepEqual(await get(),paused);await button('Lanjut shift').click();
+  await cold();await lot('A22');await button('Ambil sampel lot').click();await close();
+  await p.waitForFunction(()=>!!window.plantQaDairy().services.assessment.A21,null,{timeout:45000});
+  await lab();await lot('A21');await button('Baca hasil lot terpilih').click();await feedback(/memenuhi/);
+  await button('Mulai uji sampel yang dibawa').click();await feedback(/uji A22/);await close();
+  await cold();await lot('A21');await button('Siapkan lot di area muat').click();await feedback(/Pintu terbuka/);await close();
+  await release();await lot('A21');await button('Beri izin kirim').click();await feedback(/diberi izin/);
+  await button('Kirim kemasan').click();await feedback(/300 kg.*OUT-07/);await close();
+  await p.waitForFunction(()=>!!window.plantQaDairy().services.assessment.A22,null,{timeout:45000});
+  await lab();await lot('A22');await button('Baca hasil lot terpilih').click();await feedback(/TIDAK MEMENUHI/);
+  await p.screenshot({path:'qa-output/PlantDoctor-Shift02-Lab.png'});await close();
+  await release();await lot('A22');await button('Beri izin kirim').click();await feedback(/ditolak/);
+  await button('Tahan lot').click();await feedback(/ditahan/);
+  await p.getByLabel(/Catatan serah/).fill('A21 punya bukti dan dikirim. A22 ditahan. Gudang diprioritaskan.');
+  await button('Serahkan shift').click();await p.getByRole('heading',{name:'Laporan shift lab dan gudang'}).waitFor();
+  assert.match(await p.locator('#dairy-ledger').textContent(),/Selisih: 0 kg/);assert.equal((await get()).services.shipped.A21.truck,'OUT-07');
+  assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
+  console.log('Shift 02 Chromium: 3 local stations, lab timing and pause, staging, valid shipment, failed-lot hold and mass ledger passed.');
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

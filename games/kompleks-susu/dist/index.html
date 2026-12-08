@@ -1,0 +1,140 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b2420"><title>PlantDoctor · Shift Operator</title><link rel="stylesheet" href="./style.css"></head>
+<body><main id="root">
+<header><div><small>PLANTDOCTOR / SIMULASI</small><h1>Shift Operator</h1></div><div class="header-actions"><button id="open-menu" type="button" hidden>Jeda / P</button><button id="graphics" type="button" aria-pressed="false" hidden>Grafis: Standar</button><button id="new" type="button" disabled>Ganti kasus</button></div></header>
+<noscript><p class="notice">Game perlu JavaScript. Jalankan aplikasi PlantDoctor.</p></noscript><p id="startup" class="notice">Memuat ruang first-person…</p>
+<section id="game" hidden>
+<section class="operator-view" aria-label="Pos operator">
+<aside class="shift-goal" aria-label="Briefing shift">
+ <span class="goal-kicker" id="goal-case">KASUS 01</span>
+ <div><strong id="goal-title">Jaga mutu produk</strong><p id="goal-body">Verifikasi suhu outlet sebelum serahkan shift. Batas produk: 61,5 °C.</p></div>
+</aside>
+<div class="world" id="world" aria-label="Pandangan operator">
+<div class="reticle" aria-hidden="true">+</div>
+<div class="stick" id="stick" aria-label="Joystick jalan"><i></i></div>
+<div class="help">Kiri: jalan · kanan: geser untuk melihat</div>
+<div class="target-control"><span id="target-tag" hidden></span><button id="interact" type="button" disabled>Dekati alat</button></div>
+</div>
+<div class="instrument-strip"><strong id="alarm" class="alarm">ALARM · SUHU PRODUK</strong><p class="probe" id="held" aria-live="polite">PROBE · belum ada angka HOLD</p></div>
+<div class="brief"><p id="message" role="status">Panel TT-04 melaporkan outlet di atas batas. Cocokkan dengan bacaan di lapangan.</p><button id="hold" type="button" disabled>Simpan HOLD</button></div>
+<section id="dairy-report" class="handover" hidden aria-labelledby="dairy-report-heading">
+ <p class="lesson-kicker">SERAH TERIMA / KOMPLEKS SUSU</p>
+ <h2 id="dairy-report-heading" tabindex="-1">Laporan shift PK-01</h2>
+ <p id="dairy-debrief"></p><p id="dairy-explanation"></p>
+ <h3>Neraca shift dan ketertelusuran</h3><p id="dairy-ledger"></p><ul id="dairy-report-lots"></ul>
+ <div id="dairy-compare-box"><h3>Bandingkan keputusan</h3><p>Simulasi ulang 2 menit model dari stok awal yang sama. Pengemas tetap macet selama pembanding ini.</p><ul id="dairy-compare"></ul></div>
+ <details><summary>Urutan kejadian</summary><ol id="dairy-events"></ol></details>
+ <button type="button" id="dairy-replay">Ulangi dari keadaan awal</button>
+</section>
+<section id="handover" class="handover" hidden aria-labelledby="handover-title">
+<h2 id="handover-title" tabindex="-1">Laporan serah terima</h2>
+<article class="lesson-card" aria-labelledby="lesson-heading">
+ <span class="lesson-kicker">PELAJARAN SHIFT</span><h3 id="lesson-heading"></h3>
+ <p id="lesson-evidence"></p><p id="lesson-takeaway"></p>
+ <p id="lesson-verified"></p><p id="lesson-route" hidden></p>
+</article>
+<dl><div><dt>Waktu suhu aktual di luar batas</dt><dd id="report-offspec"></dd></div><div><dt>Outlet berturut-turut dalam batas</dt><dd id="report-stable"></dd></div><div><dt>HOLD produk / panel saat diukur</dt><dd id="report-hold"></dd></div></dl>
+<dl class="lot-summary"><div><dt>Produk sesuai ke TK-02</dt><dd id="report-accepted"></dd></div><div><dt>Ditahan di TK-03</dt><dd id="report-diverted"></dd></div><div><dt>Tidak sesuai masuk TK-02</dt><dd id="report-rejected"></dd></div></dl>
+<strong>Urutan tindakan servis</strong><ol id="report-actions"></ol>
+</section>
+</section>
+<details id="dash" open><summary>Dashboard proses <span id="case"></span></summary>
+<div class="readout" id="outlet-readout">
+  <div><span class="instrument-tag">TT-04 · OUTLET PRODUK</span><strong id="temp">--</strong></div>
+  <div class="outlet-state"><b id="outlet-state">--</b><span>Batas 61,5 °C</span></div>
+</div>
+<figure class="mimic">
+ <figcaption><span>ALIRAN PROSES</span><span>SKEMA 01</span></figcaption>
+ <svg viewBox="0 0 310 147" role="img" aria-label="Diagram aliran: tangki umpan menuju penukar panas, lalu tangki hasil atau tangki tahan. Sirkuit pendingin terpisah mengalir dari utilitas ke pompa dan penukar panas, lalu kembali ke utilitas.">
+ <defs><marker id="prodarrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#d6a775"/></marker>
+ <marker id="coolarrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#8abebc"/></marker></defs>
+ <g fill="none" stroke-width="2"><path d="M65 43H128 M181 43H218" stroke="#d6a775" marker-end="url(#prodarrow)"/>
+ <path d="M145 58V77H64V87 M89 100H187 M200 86V79H168V62" stroke="#8abebc" marker-end="url(#coolarrow)"/></g>
+ <g id="mimic-branches" data-route="product" fill="none" stroke-width="2">
+ <path class="to-product" d="M220 43H244" marker-end="url(#prodarrow)"/>
+ <path class="to-hold" d="M220 43V71H268V90" marker-end="url(#prodarrow)"/>
+ </g><circle cx="220" cy="43" r="4" fill="#d6a775"/>
+ <text x="220" y="34" text-anchor="middle" font-size="9" fill="#c9bc95">XV-07</text>
+ <g fill="#263735" stroke="#9aaba2" stroke-width="1.3">
+ <rect x="16" y="26" width="48" height="34" rx="9"/><rect x="131" y="28" width="48" height="30" rx="10"/><rect x="246" y="26" width="48" height="34" rx="9"/><rect x="247" y="92" width="48" height="29" rx="7"/><circle cx="200" cy="99" r="12"/><rect x="39" y="88" width="50" height="22" rx="4"/></g>
+ <path d="M134 49L142 39L151 47L159 38L166 47L175 39 M196 94V104L207 99Z" fill="none" stroke="#c8d8d0" stroke-width="1.05"/>
+ <g fill="#dfe7df" text-anchor="middle" font-size="11" font-family="system-ui,sans-serif">
+ <text x="40" y="18">TK-01</text><text x="155" y="18">HX-04</text><text x="270" y="18">TK-02</text>
+ <text id="feedLevel" x="40" y="47">--</text><text id="productLevel" x="270" y="47">--</text>
+ <text id="feed" x="96" y="32">--</text>
+ <text x="272" y="137">TK-03</text><text id="hold-level" x="272" y="110">--</text><text x="200" y="126">P-04</text><text x="64" y="103" font-size="9.8">UTILITAS</text><text id="flow" x="137" y="117">--</text>
+ </g></svg>
+ <div class="flow-key"><span>PROD · Produk</span><span>CLG · Pendingin</span></div>
+</figure>
+<div class="operator-state"><span>Setelan P-04: <strong id="mode">--</strong></span><span>Servis: <strong id="service">--</strong></span></div>
+<div class="operator-state route-state"><span>XV-07: <strong id="route">--</strong></span><span>FC-01: <strong id="feed-rate">--</strong></span></div>
+<p id="flow-stopped" class="notice" hidden>Transfer berhenti. Cek level tangki tujuan dan umpan.</p>
+<div class="chart"><small>Acuan simulasi: umpan 80 °C · pendingin 2,00 kg/s</small>
+<div class="trend-tabs" aria-label="Pilih tren"><button type="button" data-series="temp" aria-pressed="true">Suhu</button><button type="button" data-series="flow" aria-pressed="false">Aliran</button><button type="button" data-series="levels" aria-pressed="false">Level</button></div>
+<svg viewBox="0 0 430 95" role="img" aria-label="Tren proses dan tanda servis">
+<path d="M35 10H424 M35 39H424 M35 68H424" stroke="#43574e" fill="none"/><g fill="#a7bbb0" font-size="11"><text id="axis-hi" x="4" y="15">90°</text><text id="axis-mid" x="4" y="43">72°</text><text id="axis-lo" x="4" y="72">54°</text><text id="t-left" x="35" y="90">0 s</text><text id="t-right" x="424" y="90" text-anchor="end">8 s</text></g><path id="limit" fill="none" stroke="#a9b983" stroke-dasharray="5 5"/><polyline id="trend" fill="none" stroke="#f3aa70" stroke-width="2.1"/><polyline id="feedtrend" fill="none" stroke="#8dd2bc" stroke-width="2.1"/><g id="event-marks"></g>
+</svg><small id="trend-caption">Oranye: outlet · hijau: umpan</small><br><small id="latest-event">Garis kuning: waktu tindakan servis.</small></div>
+<details class="dashfoot"><summary>Log tindakan</summary><ol id="log"><li>Belum ada tindakan.</li></ol></details>
+</details>
+<aside id="dairy-dash" hidden aria-label="Dashboard kompleks susu">
+ <p id="dairy-dash-id" class="lesson-kicker">KOMPLEKS SUSU / SHIFT 01</p>
+ <p id="dairy-map" class="dairy-quiet">Denah: penerimaan → proses / buffer → pengemas → pos kirim. Berjalan ke panel dan tekan E.</p>
+ <div id="dairy-services" hidden><dl class="dairy-assets"><div><dt>LM-21 · Lab</dt><dd id="dairy-lab"></dd></div><div><dt>GD-21 · Truk</dt><dd id="dairy-truck-out"></dd></div><div><dt>CH-21 · suplai / beban</dt><dd id="dairy-cooling"></dd></div><div><dt>Stres GD-21 · 0–100</dt><dd id="dairy-stress"></dd></div></dl></div>
+ <div class="dairy-instrument"><b>TK-12 · BUFFER</b><strong id="dairy-level">600 / 1.000 kg</strong><meter id="dairy-meter" min="0" max="1000" value="600">600 kg</meter></div>
+ <div class="dairy-rates"><p>MASUK <strong id="dairy-in"></strong></p><p>KELUAR <strong id="dairy-out"></strong></p></div>
+ <svg class="dairy-trend" viewBox="0 0 300 85" role="img" aria-label="Grafik level TK-12 terhadap waktu; 0 sampai 1.000 kilogram">
+ <path d="M12 8H288 M12 42H288 M12 77H288" stroke="#536662" fill="none"/><polyline id="dairy-trace" fill="none" stroke="#ffc68c" stroke-width="2.1"/></svg>
+ <p id="dairy-window" class="dairy-quiet">Tren TK-12 · 0–1.000 kg</p>
+ <dl class="dairy-assets"><div><dt>TR-18</dt><dd id="dairy-truck"></dd></div><div><dt>Silo TK-11</dt><dd id="dairy-raw"></dd></div><div><dt>Tangki tahan TK-13</dt><dd id="dairy-hold"></dd></div><div><dt>PK-01</dt><dd id="dairy-pack"></dd></div><div><dt>Dikemas / dikirim</dt><dd id="dairy-dispatch"></dd></div></dl>
+ <p id="dairy-time" class="dairy-quiet"></p>
+</aside>
+</section><footer>Data dan tindakan sintetis untuk latihan. Bukan prosedur pengoperasian pabrik nyata.</footer>
+</main>
+<dialog id="dairy-station" aria-labelledby="dairy-station-title">
+ <div class="dairy-modal-head"><h2 id="dairy-station-title"></h2><button type="button" id="dairy-close-panel">Kembali ke lantai</button></div>
+ <p id="dairy-station-copy"></p><div id="dairy-station-actions" class="dairy-actions"></div>
+ <p id="dairy-station-feedback" role="status"></p>
+</dialog>
+<section id="main-menu" class="shift-menu" role="dialog" aria-modal="true" aria-labelledby="menu-heading" hidden>
+ <header class="menu-mast">
+  <div class="menu-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M2 12h4l3-6 4 12 3-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></div>
+  <span>PlantDoctor</span><span class="menu-mast-meta">SIMULASI PROSES / OFFLINE</span>
+ </header>
+ <div class="menu-grid">
+  <div class="menu-desk">
+   <p class="menu-kicker"><i></i><span id="menu-state">POS OPERATOR</span></p>
+   <h1 id="menu-heading">Shift<br>Operator</h1>
+   <p id="dairy-menu-copy" class="menu-lede">TT-04 melaporkan suhu outlet di atas batas. Verifikasi di lapangan dan jaga mutu produk sebelum serah terima. Atau mulai Shift 01 Kompleks Susu: apa yang membuat tangki terus terisi?</p>
+   <div id="menu-home" class="menu-controls">
+    <button type="button" id="menu-start" class="menu-primary"><span>Mulai shift</span><span aria-hidden="true">→</span></button>
+    <button type="button" id="menu-dairy" class="menu-action"><span>Kompleks susu · Shift 01</span><span aria-hidden="true">→</span></button>
+    <button type="button" id="menu-dairy-lab" class="menu-action"><span>Kompleks susu · Shift 02</span><span aria-hidden="true">→</span></button>
+    <button type="button" id="menu-guide" class="menu-action"><span>Panduan operator</span><span aria-hidden="true">01</span></button>
+    <button type="button" id="menu-settings" class="menu-action"><span>Pengaturan</span><span aria-hidden="true">02</span></button>
+   </div>
+   <section id="menu-guide-panel" class="menu-sheet" aria-labelledby="menu-guide-title" hidden>
+    <h2 id="menu-guide-title">Panduan operator</h2>
+    <p>Baca dashboard. Cocokkan alarm dengan bacaan probe di lapangan sebelum mengubah setelan.</p>
+    <dl><div><dt>Berjalan / membidik</dt><dd>WASD / mouse</dd></div><div><dt>Gunakan alat</dt><dd><kbd>E</kbd></dd></div><div><dt>Simpan bacaan probe</dt><dd><kbd>H</kbd></dd></div><div><dt>Lepas mouse / jeda</dt><dd><kbd>Esc</kbd> / <kbd>P</kbd></dd></div></dl>
+    <button type="button" id="menu-guide-back" class="menu-action"><span>‹ Kembali</span></button>
+   </section>
+   <section id="menu-settings-panel" class="menu-sheet" aria-labelledby="menu-settings-title" hidden>
+    <h2 id="menu-settings-title">Pengaturan</h2>
+    <p>Mode Ringan menurunkan resolusi 3D dan mematikan bayangan. Teks dashboard tetap tajam.</p>
+    <div class="menu-quality" role="group" aria-label="Kualitas grafis">
+     <button type="button" id="menu-normal" aria-pressed="true">Standar</button><button type="button" id="menu-light" aria-pressed="false">Ringan</button>
+    </div>
+    <button type="button" id="menu-audio" class="menu-action menu-audio" aria-pressed="true"><span>Suara proses</span><strong id="menu-audio-status">Nyala</strong></button>
+    <button type="button" id="menu-audio-test" class="menu-action"><span>Tes suara</span><span aria-hidden="true">♪</span></button>
+    <p id="menu-audio-result" class="audio-result" role="status" hidden></p>
+    <button type="button" id="menu-settings-back" class="menu-action"><span>‹ Kembali</span></button>
+   </section>
+  </div>
+  <figure class="menu-feed">
+   <div id="menu-scene" aria-hidden="true"></div>
+   <span class="feed-tag"><i></i> PANDANG RUANG PROSES</span>
+   <figcaption><div><b>RUANG 01</b><span>Penukar panas dan jalur produk</span></div><span class="feed-id">HX-04<br>XV-07</span></figcaption>
+  </figure>
+ </div>
+ <footer class="menu-foot"><span>PLANTDOCTOR / PELATIHAN</span><span>BUKAN PROSEDUR OPERASI PABRIK</span></footer>
+</section>
+<script>window.addEventListener('error',function(){var p=document.getElementById('startup');if(p&&!p.hidden)p.textContent='Ruang tidak berhasil dimulai. Tutup lalu buka kembali PlantDoctor.';});</script><script defer src="./game.js"></script></body></html>

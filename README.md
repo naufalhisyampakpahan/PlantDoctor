@@ -2,6 +2,10 @@
 
 Physics-informed industrial process diagnostics — a chemical engineering research prototype.
 
+## Prototipe 3D: Kompleks Susu
+
+[Shift Operator v0.3.0](games/kompleks-susu/) berisi orientasi penukar panas, skenario Pengemas Macet, dan satu shift lab mutu, gudang dingin, serta pendingin bersama. Proyek Three.js/Electron terpisah dari paket riset Python di bawah ini.
+
 ## Research question
 Can physically interpretable residuals help distinguish process inconsistencies before applying statistical or machine-learning methods?
 
