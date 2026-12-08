@@ -1,0 +1,27 @@
+# Shift 07 · Bay HX
+
+An interactive PlantDoctor vertical slice. The same outlet indication can
+come from different faults. Walk to the equipment, compare the probe with the
+panel, make a simulated repair, verify the updated readings and hand over.
+Two deterministic cases; no diagnosis multiple choice.
+
+## Run locally
+
+Requires Node.js 20+ and Python 3 for the optional static server:
+
+```sh
+npm ci
+npm test
+npm run build
+python -m http.server --directory dist 8000
+```
+
+Open http://localhost:8000 (a compiled static host is appropriate for mobile).
+Tap a floor spot or use the arrows to move. When close to an object, tap it
+or use the action control. The independent probe is at the HX.
+Ganti shift switches between the two cases without exposing their fault labels.
+
+The numbers use a steady-state counterflow effectiveness–NTU calculation
+with constant heat capacities. First-order display and flow response and
+sensor bias are illustrative teaching parameters. Nothing is calibrated for
+real process operation, industrial alarms, or operating procedures.

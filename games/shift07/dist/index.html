@@ -1,0 +1,16 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#141a17"><title>PlantDoctor · Shift 07</title><link rel="stylesheet" href="./style.css"></head>
+<body><main><header><div><div class="kicker">PLANTDOCTOR / SIMULASI</div><h1>Shift 07 <span>•</span> Bay HX</h1></div><button id="new" type="button" disabled>Ganti shift</button></header>
+<noscript><p class="notice">Game ini perlu JavaScript. Buka link ini di Chrome, bukan di penampil file.</p></noscript>
+<section id="startup" class="notice">Menyiapkan ruang 3D. Kalau pesan ini tetap muncul, buka link di Chrome yang mendukung WebGL 2.</section>
+<section id="game" hidden>
+<div class="scene" id="scene" aria-label="Ruang mesin interaktif">
+<div class="station-note" id="place">PANEL KONTROL</div><div class="ribbon" id="alarm">SUHU OUTLET TINGGI</div>
+<div class="labels" id="labels" aria-label="Alat di ruang mesin"><button id="pin-panel" type="button">PANEL</button><button id="pin-hx" type="button">HX / PROBE</button><button id="pin-pump" type="button">POMPA</button><button id="pin-sensor" type="button">PEMANCAR</button></div>
+</div>
+<nav class="move" aria-label="Bergerak"><button id="left" type="button" aria-label="Jalan kiri">◀</button><span>Sentuh lantai untuk jalan<br><small>PC: A / D atau tombol arah</small></span><button id="right" type="button" aria-label="Jalan kanan">▶</button></nav>
+<div class="columns"><section class="action-panel"><div class="kicker" id="eyebrow">PANEL KONTROL</div><h2 id="tool-title">Lihat gejala dulu</h2><p id="tool-detail"></p><div class="actions"><button id="use" type="button" class="primary"></button></div><p id="message" role="status"></p></section>
+<section class="chart-panel"><div class="kicker">INDIKASI PANEL · °C</div><div class="readout" id="temp">--</div><svg viewBox="0 0 310 78" aria-label="Grafik suhu outlet" role="img"><path d="M0 10H310 M0 38H310 M0 66H310" fill="none" stroke="#3c5044"/><path d="M0 47H310" fill="none" stroke="#9db38b" stroke-dasharray="4 5"/><polyline id="trend" points="" fill="none" stroke="#efad78" stroke-width="2.4"/></svg><small>Garis putus-putus: batas latihan 61,5 °C.</small></section></div>
+<section class="notes"><strong>Log shift</strong><ol id="log"><li>Belum ada tindakan.</li></ol></section>
+</section><footer>Latihan dengan data sintetis. Bukan prosedur atau kendali alat industri.</footer></main>
+<script>window.addEventListener("error",function(){var p=document.getElementById("startup");if(p&&!p.hidden)p.textContent="Ruang 3D tidak berhasil dimulai. Coba buka link di Chrome, bukan penampil file.";});</script><script src="./game.js" defer></script>
+</body></html>
