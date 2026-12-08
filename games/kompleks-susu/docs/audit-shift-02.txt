@@ -1,0 +1,58 @@
+PLANTDOCTOR • 0.3.0 • WINDOWS x64
+AUDIT SATU-SATU — SHIFT 02 / LAB, GUDANG DINGIN, PENDINGIN
+
+BUKA
+Ekstrak ZIP utuh. Buka PlantDoctor.exe → Kompleks susu · Shift 02.
+Shift 01 dan orientasi HX masih tersedia. Untuk ganti skenario setelah mulai,
+tutup lalu buka kembali. P jeda di lantai; Escape menutup panel atau melepas mouse.
+Data/sampel/unit latihan sintetis. Bukan standar mutu pangan atau prosedur pabrik.
+Arah awal: LM-21 (kiri/kanan sesuai arah pandang), CH-21 dan GD-21 di satu sisi
+lorong. Putar balik untuk pengatur umpan TK-12 dan QA-01 (Pos Kirim).
+
+A. UJI BUTA — jangan berikan acuan jawaban di bawah
+Minta pemain mulai dari menu tanpa arahan. Catat kapan tujuan terasa jelas,
+alat pertama yang ia pilih, dan kenapa. Cek keyboard dan mouse, label, jeda,
+suara (Pengaturan → Tes suara), serta FPS di Windows 1366 × 768 dan 1920 × 1080.
+Ulangi mode Ringan. Catat Windows, GPU/CPU, resolusi dan keluaran audio.
+
+B. LAB MUTU LM-21
+• QA-01: coba izin A21 sebelum bukti; harus ditolak.
+• Gedung GD-21: ambil sampel lot. LM-21: jalankan uji; jangan bisa baca sebelum
+  siap. Jeda dari lantai selama uji; sisa uji dan semua jam harus membeku.
+• Ambil sampel kedua sambil alat sibuk, lalu coba mulai uji kedua; tidak boleh
+  menimpa pekerjaan pertama. Baca hasil A21 dan A22 masing-masing.
+• Uji bukti lama: hasil usang harus memerlukan sampel/hasil baru, bukan klik ulang
+  tombol Baca. Satu hasil tidak melepaskan lot lain.
+
+C. GUDANG DINGIN GD-21 DAN POS KIRIM QA-01
+• Coba kirim sebelum izin, sebelum penyiapan area muat, serta di luar slot truk.
+  Semua harus tertolak. Lot yang ditahan masih ada di buku stok.
+• Siapkan lot: status pintu dan beban dingin berubah sementara; stok tidak
+  dihitung dua kali. Jika truk awal pergi, gunakan truk berikutnya.
+• Pastikan laporan memperlihatkan lot, asal dan lokasi/tujuan sebenarnya.
+
+D. PENDINGIN BERSAMA CH-21
+• Pada target umpan yang sama, bandingkan alokasi proporsional, prioritas proses,
+  dan prioritas gudang. Suplai ke satu zona tidak boleh naik tanpa mengambil
+  kapasitas dari zona lain ketika total permintaan di atas kapasitas.
+• Prioritas gudang bisa memperlambat umpan aktual. Saat beban gudang terlalu
+  tinggi, indeks stres naik, lalu paparan lot bertambah. Setelah pendingin
+  cukup, stres turun tetapi paparan yang sudah dialami lot tidak hilang.
+• Uji paparan melewati batas. Izin yang sudah diberikan tidak boleh meloloskan
+  lot, walau mesin pengemas berjalan; alasan mesti tercatat.
+
+E. SERAH TERIMA DAN VERIFIKASI
+• Cek jejak waktu, keputusan lot, kekurangan suplai, dan selisih stok 0 kg.
+• Ulangi dari keadaan awal yang sama. Bandingkan pilihan dan jelaskan
+  kenapa hasil beda, bukan menghafal rangkaian tombol.
+• Acuan internal: A21 bisa dikirim 300 kg dengan bukti sah dan slot aktif.
+  A22 gagal kriteria latihan; tahan. Cabang aman tapi rugi bisa serah terima
+  tanpa pengiriman jika bukti paparan mendukung keputusan.
+• Format bug: versi | stasiun | kondisi awal | tindakan | ekspektasi vs hasil.
+  Screenshot opsional, jangan sertakan data pribadi.
+
+BATAS VERSI
+Stres/paparan memakai indeks sintetis, bukan suhu nyata. Area muat adalah
+status atas stok gudang, bukan inventori baru. Sampel mewakili rekaman bukti;
+massanya tidak dimodelkan. Lab satu slot dan satu area muat. Tidak ada
+mikrobiologi, CIP/limbah, atau simpan dan lanjut antar-sesi.

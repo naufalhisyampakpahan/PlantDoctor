@@ -1,0 +1,35 @@
+PLANTDOCTOR • WINDOWS x64 • 0.3.0
+Kandidat pengujian M1: Kompleks susu / Pengemas macet
+
+CAKUPAN
+Tiga area operasi dalam satu hall: penerimaan, proses/buffer, pengemas.
+Pos kirim sederhana melakukan verifikasi lot, tahan, izin, dan pengiriman.
+Orientasi HX lama tersedia. Tidak ada simulasi termal susu yang tervalidasi,
+lab fisik, CIP, utilitas dinamis, pencampuran lot, atau simpan antar-sesi.
+Jalur proses inti menghasilkan data mutu sintetis, bukan aturan pabrik nyata.
+Satuan stok kg. 24 detik game = satu menit model. Perpindahan dalam 1/24 kg.
+
+UJI PERANGKAT • BELUM DIJALANKAN PADA PC AUDIT
+1. Ekstrak ZIP penuh. Buka PlantDoctor.exe dari folder hasil ekstraksi.
+   Jalankan tanpa internet. Catat Windows, CPU/GPU, resolusi dan mode grafis.
+2. Pengaturan → Tes suara. Dengarkan dua nada sungguhan. Cek apakah
+   PlantDoctor muncul di Volume Mixer. Uji keluaran speaker/headset.
+3. Pilih Kompleks susu · Shift 01. Jangan beri panduan untuk percobaan pertama.
+   Catat kapan pemain menangkap tujuan dan menemukan panel pertama.
+4. Mainkan dua shift dari keadaan awal sama. Sebelum baca laporan, jelaskan
+   mengapa buffer naik dan apa yang berubah setelah pengemas pulih.
+5. Saat PK-01 berhenti, pastikan status terbaca tanpa mengandalkan suara.
+   Saat mesin jalan, dekati pengemas; dengarkan bunyi proses dan cek geraknya.
+   Uji senyap, jeda, lanjut, putar mouse, dan bunyi setelah melanjutkan.
+6. Cek tampilan pada 1366x768 dan 1920x1080; ulangi mode Ringan.
+   Catat bagian yang terpotong, label sulit dibaca, atau tersendat.
+   Jangan samakan hasil Chromium headless dengan FPS mesin Windows.
+
+MULAI ULANG
+Laporan → Ulangi dari keadaan awal. Simulasi pembanding menampilkan 2 menit
+model yang sama untuk laju 100, 50, dan pengalihan, dengan pengemas macet.
+Laju masuk dan keluar terpisah dari level. Keputusan mutu tidak memindah massa.
+
+LAPORAN BUG
+Versi | Windows/GPU | resolusi/grafis | langkah terakhir | diharapkan vs terjadi.
+Tambahkan screenshot atau status Tes suara jika relevan. Jangan sertakan data pribadi.
