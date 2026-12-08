@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlantDoctor | Jaga Shift</title>
+<meta name="description" content="Latihan investigasi heat exchanger dengan data simulasi.">
+<style>
+:root{color-scheme:dark;--bg:#101b21;--card:#18282f;--border:#36505a;--ink:#eef8f5;--low:#b1c8cc;--mint:#79efbc;--amber:#ffcf82}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{width:min(1040px,100%);margin:auto;padding:20px clamp(14px,4vw,36px) 44px}header{padding:0 0 19px;border-bottom:1px solid var(--border)}h1{font-size:clamp(36px,8vw,67px);line-height:1;margin:10px 0}h2{font-size:22px;margin:0 0 10px}p{margin:8px 0}small,.muted{color:var(--low)}a{color:var(--mint)}.eyebrow{color:var(--mint);font-weight:750;letter-spacing:.1em;font-size:14px}.tabs,.buttons{display:flex;flex-wrap:wrap;gap:8px}.tabs{margin-top:17px}.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:13px;margin:13px 0}.panel{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--card);min-width:0}.panel p{max-width:68ch}button{font:inherit;font-weight:630;color:var(--ink);background:#213842;border:1px solid #526e76;border-radius:9px;padding:10px 12px;cursor:pointer;min-height:44px;text-align:left}button:hover:not(:disabled){background:#2f4b54}button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px}button:disabled{opacity:.58;cursor:not-allowed}button[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#193e38}.primary{background:var(--mint);color:#102a23;border-color:var(--mint)}.primary:hover:not(:disabled){background:#a4f9d4}.chart{padding:12px 0 0;margin:0;min-width:0}.chart svg{display:block;width:100%;height:auto}.chart figcaption{font-size:15px;color:var(--low);margin:4px 0}.chart h3{margin:0;font-size:17px}.gap{margin:15px 0}.choices label{display:block;padding:6px 0}.choices input{margin-right:8px;accent-color:var(--mint)}.result{padding:12px;background:#223c41;border-left:4px solid var(--amber);margin-top:12px}.result[hidden]{display:none}.badge{display:inline-block;color:var(--amber);border:1px solid var(--border);border-radius:8px;padding:4px 9px;font-size:14px}footer{border-top:1px solid var(--border);margin-top:22px;padding-top:16px;color:var(--low)}@media(max-width:720px){.cols{grid-template-columns:1fr}}
+</style>
+<main>
+<header><div class="eyebrow">PLANTDOCTOR / SIMULASI TEKNIK KIMIA</div><h1>Jaga Shift</h1><p>Outlet panas makin hangat. Buka maksimal <strong>dua bukti</strong>, lalu putuskan apa yang bisa disimpulkan.</p><nav class="tabs" id="cases" aria-label="Pilih kasus"></nav></header>
+<div class="cols">
+<section class="panel"><span class="badge" id="label"></span><p id="brief"></p><div id="outlet"></div><div id="evidenceCharts"></div></section>
+<section class="panel"><h2>Buka bukti tambahan</h2><p class="muted" id="budget" aria-live="polite"></p><div class="buttons" id="evidence"></div>
+<form id="hypothesis" class="gap"><fieldset style="border:0;padding:0;margin:0"><legend><strong>Apa kesimpulanmu?</strong></legend><div class="choices">
+<label><input required type="radio" name="fault" value="fouling"> Fouling</label>
+<label><input type="radio" name="fault" value="flow"> Aliran sisi dingin turun</label>
+<label><input type="radio" name="fault" value="sensor"> Sensor outlet panas bias</label>
+<label><input type="radio" name="fault" value="unknown"> Bukti belum cukup</label>
+</div></fieldset><div class="buttons gap"><button class="primary" type="submit">Uji kesimpulan</button><button id="resetCase" type="button">Ulang kasus</button></div></form>
+<section class="result" id="result" aria-live="polite" hidden></section>
+</section></div>
+<footer>Data sintetis untuk latihan, bukan alat diagnosis atau keputusan operasi pabrik. <a href="https://www.energy.gov/documents/doe-hdbk-1018-93vol1#page=75">Dasar perpindahan panas (DOE)</a> · <a href="https://www.alfalaval.com/products/process-solutions/evaporation-systems/alfaflash-zld/chronicles-from-the-zld-space-time-lab/fouling-of-heat-exchangers-an-overview/">Rujukan fouling (Alfa Laval)</a>.</footer>
+</main>
+<script>
+"use strict";
+const cases=__PLANTDOCTOR_CASES__;
+const defs={
+ flow:{button:"Laju alir",name:"Laju alir sisi dingin",unit:"kg/s",format:2,y:[.8,2.2]},
+ pressure:{button:"ΔP",name:"Beda tekanan sisi panas",unit:"kPa",format:1,y:[18,34]},
+ reference:{button:"Sensor pembanding",name:"Outlet panas: sensor pembanding",unit:"°C",format:1,y:[55,68]},
+ balance:{button:"Neraca panas",name:"Selisih neraca panas",unit:"%",format:1,y:[-35,5]}
+};
+const base={name:"Suhu outlet sisi panas",unit:"°C",format:1,y:[55,68]};
+const explanations={
+ fouling:"Pada laju alir tetap, ΔP naik. Dalam simulasi ini UA turun dari 4,18 ke 2,17 kW/K sementara panas di kedua sisi tetap seimbang. Ini mendukung fouling; bukan bukti tunggal di lapangan.",
+ flow:"Laju alir dingin turun dari 2,00 ke 0,96 kg/s. Dalam simulasi ini UA dan ΔP sisi panas tetap, jadi outlet naik tanpa harus ada fouling.",
+ sensor:"Sensor utama lebih tinggi 6,2 °C dari sensor pembanding pada akhir kasus. Neraca panas yang tidak menutup mendukung adanya masalah pengukuran, tetapi neraca saja tidak membuktikan penyebab.",
+ unknown:"Cuma ada tren outlet. Tanpa data alir, tekanan, sensor pembanding, atau neraca panas yang lengkap, penyebabnya belum bisa dipilih."
+};
+const verdicts={fouling:"Fouling",flow:"Aliran sisi dingin turun",sensor:"Sensor outlet panas bias",unknown:"Bukti belum cukup"};
+const $=id=>document.getElementById(id);
+let idx=0, opened=new Set(), done=false;
+const fmt=(n,d)=>Number(n).toLocaleString("id-ID",{minimumFractionDigits:d,maximumFractionDigits:d});
+function chart(points,key,d){
+ const ns="http://www.w3.org/2000/svg";
+ const fig=document.createElement("figure");fig.className="chart";
+ const title=document.createElement("h3");title.textContent=d.name;fig.append(title);
+ const v=points.map(p=>p[key]);
+ if(v.every(x=>x===null)){const p=document.createElement("p");p.className="muted";p.textContent="Tren ini tidak tersedia untuk kasus ini.";fig.append(p);return fig;}
+ const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 420 140");svg.setAttribute("role","img");svg.setAttribute("aria-label",d.name+" sepanjang 45 menit");
+ const x=t=>63+t/45*336, y=n=>16+(d.y[1]-n)/(d.y[1]-d.y[0])*94;
+ function e(n,a,content){let k=document.createElementNS(ns,n);for(const [f,v] of Object.entries(a))k.setAttribute(f,v);if(content!==undefined)k.textContent=content;svg.append(k);}
+ for(const z of [d.y[0],(d.y[0]+d.y[1])/2,d.y[1]]){
+  e("line",{x1:63,x2:399,y1:y(z),y2:y(z),stroke:"#405c65"});
+  e("text",{x:53,y:y(z)+4,fill:"#b1c8cc","text-anchor":"end","font-size":13},fmt(z,Number.isInteger(z)?0:1));
+ }
+ e("text",{x:63,y:130,fill:"#b1c8cc","font-size":13},"0 menit");e("text",{x:399,y:130,fill:"#b1c8cc","text-anchor":"end","font-size":13},"45 menit");
+ e("polyline",{points:points.map(p=>x(p.minute)+","+y(p[key])).join(" "),fill:"none",stroke:key==="outlet"?"#79efbc":"#ffcf82","stroke-width":3});
+ fig.append(svg);const c=document.createElement("figcaption");
+ c.textContent=fmt(v[0],d.format)+" → "+fmt(v.at(-1),d.format)+" "+d.unit;fig.append(c);return fig;
+}
+function render(){
+ const c=cases[idx];
+ $("label").textContent=c.id+" · 45 menit";
+ $("brief").textContent=c.brief;
+ $("outlet").replaceChildren(chart(c.points,"outlet",base));
+ const row=$("evidenceCharts");row.replaceChildren(...[...opened].map(k=>chart(c.points,k,defs[k])));
+ $("budget").textContent=done?"Investigasi selesai. Ulang kasus atau pilih kasus lain.":(2-opened.size)+" dari 2 cek tersisa.";
+ $("evidence").replaceChildren(...Object.keys(defs).map(key=>{
+ const b=document.createElement("button");b.type="button";b.textContent=defs[key].button;b.setAttribute("aria-pressed",String(opened.has(key)));
+ b.disabled=done||opened.has(key)||opened.size>=2;b.onclick=()=>{if(!done&&opened.size<2){opened.add(key);render();$("budget").setAttribute("tabindex","-1");$("budget").focus();}};return b;
+ }));
+ [...$("cases").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(idx===i)));
+}
+function switchTo(i){idx=i;opened=new Set();done=false;$("hypothesis").reset();$("hypothesis").querySelector("[type=submit]").disabled=false;$("result").hidden=true;render();}
+ cases.forEach((c,i)=>{let b=document.createElement("button");b.type="button";b.textContent="Kasus "+(i+1);b.onclick=()=>switchTo(i);$("cases").append(b);});
+ $("resetCase").onclick=()=>switchTo(idx);
+ $("hypothesis").onsubmit=ev=>{
+ ev.preventDefault();if(done)return;
+ const c=cases[idx], guess=new FormData(ev.currentTarget).get("fault");
+ const enough={fouling:opened.has("pressure")&&opened.has("flow"),flow:opened.has("flow"),sensor:opened.has("reference"),unknown:false}[c.fault];
+ const warranted=enough?c.fault:"unknown";
+ const r=$("result"),h=document.createElement("strong"),p=document.createElement("p"),q=document.createElement("p");
+ h.textContent=guess===warranted?"Kesimpulanmu sesuai bukti yang dibuka.":"Kesimpulan paling kuat dari bukti yang dibuka: "+verdicts[warranted]+".";
+ p.textContent="Debrief kasus: "+explanations[c.fault];
+ q.textContent=c.fault==="fouling"?"Bukti kunci: ΔP + laju alir.":c.fault==="flow"?"Bukti kunci: laju alir.":c.fault==="sensor"?"Bukti kunci: sensor pembanding.":"Menahan diagnosis di kasus ini adalah pilihan yang tepat.";
+ r.replaceChildren(h,p,q);r.hidden=false;done=true;ev.currentTarget.querySelector("[type=submit]").disabled=true;render();r.setAttribute("tabindex","-1");r.focus();
+ };
+ switchTo(0);
+</script>
+</html>

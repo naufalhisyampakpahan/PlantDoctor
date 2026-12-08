@@ -34,3 +34,42 @@ The demo uses synthetic water-like measurements, including an artificial cold-ou
 
 ## Scope and safety
 Educational/research use only. Not validated for industrial alarms, operational decisions, safety systems or process control. Hypotheses are not confirmed root causes. No claim of research novelty or industrial validation is made. License to be selected by the repository owner.
+
+## Jaga Shift: investigate an exchanger fault
+
+The browser lab is in **`docs/index.html`**. Download that file and open it directly,
+or serve it locally from this repository:
+
+```sh
+python -m http.server --directory docs 8000
+```
+
+Open `http://localhost:8000`. No packages, API key, or internet connection are
+needed to play. The current interface is in Indonesian.
+
+1. Choose a case and observe the 45-minute hot-outlet trend.
+2. Reveal up to two of four evidence channels: cold flow, hot-side pressure
+   drop, an independent outlet sensor, and the energy-balance residual.
+3. Submit a hypothesis or choose **Bukti belum cukup**. The debrief distinguishes
+   the scenario's injected cause from the claim justified by the evidence opened.
+
+The four exercises cover declining heat transfer with rising pressure drop,
+reduced coolant flow, instrument bias, and an underdetermined case. Each sample
+is a steady state in a synthetic sequence, not a transient simulation. The
+model uses counterflow effectiveness–NTU with constant heat capacity.
+Apparent UA is estimated with the counterflow log-mean temperature difference
+only when the heat duties close within the demo's fixed tolerance. Pressure
+drop and instrument error are illustrative scenario inputs, not calibrated
+models. A balanced energy residual does not rule out fouling.
+
+Rebuild the self-contained page after editing the model or template:
+
+```sh
+python tools/build_game.py
+python tools/build_game.py --check
+python -m unittest discover -s tests -v
+```
+
+Further reading: [U.S. DOE Mechanical Science handbook, Heat Exchangers](https://www.energy.gov/documents/doe-hdbk-1018-93vol1#page=75),
+[ASHRAE Handbook, Heat Transfer](https://handbook.ashrae.org/handbooks/F25/IP/F25_Ch04/F25_Ch04_ip.aspx), and
+[Alfa Laval's fouling overview](https://www.alfalaval.com/products/process-solutions/evaporation-systems/alfaflash-zld/chronicles-from-the-zld-space-time-lab/fouling-of-heat-exchangers-an-overview/).
