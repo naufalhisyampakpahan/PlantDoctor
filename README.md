@@ -73,3 +73,30 @@ python -m unittest discover -s tests -v
 Further reading: [U.S. DOE Mechanical Science handbook, Heat Exchangers](https://www.energy.gov/documents/doe-hdbk-1018-93vol1#page=75),
 [ASHRAE Handbook, Heat Transfer](https://handbook.ashrae.org/handbooks/F25/IP/F25_Ch04/F25_Ch04_ip.aspx), and
 [Alfa Laval's fouling overview](https://www.alfalaval.com/products/process-solutions/evaporation-systems/alfaflash-zld/chronicles-from-the-zld-space-time-lab/fouling-of-heat-exchangers-an-overview/).
+
+## Ruang HX: 3D interaction prototype
+
+Open `docs/room.html` directly in a browser. It is standalone, including its
+isometric 3D scene (no CDN, game engine download, or account). Tap a station
+or use the left/right arrow keys away from text fields:
+
+- **Panel:** see the indicated hot-outlet temperature and its live trend.
+- **Heat exchanger:** compare an independent temperature sensor and hot-side ΔP.
+- **Pompa:** log coolant flow, start or stop a simulated flow test, and wait for
+  the response before recording it.
+
+Record readings, compare the before/after trends, and hand over the shift.
+There are no multiple-choice questions. The feedback separates a trend
+change from what the measurements actually justify. This prototype is an
+alternative to the original Jaga Shift lab; it does not replace that page.
+
+The static counterflow model uses the same illustrative water heat capacity
+and exchanger assumptions as the 2D lab. The room adds simple first-order
+lags and fixed illustrative pressure drops. Neither the thresholds nor the
+time constants are plant-calibrated; the controls are strictly for education.
+
+```sh
+python tools/build_room.py
+python tools/build_room.py --check
+node --test tests/room_model.test.cjs
+```

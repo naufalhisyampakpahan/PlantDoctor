@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PlantDoctor — simulasi investigasi heat exchanger dan serah terima shift.">
+<title>PlantDoctor / HX Service Room</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f2e9;--sub:#a6b7ac;--bg:#141a17;--line:#333d34;--panel:#1d2520;--acid:#d9ef84;--orange:#ffae6b}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:20px 20px 32px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:12px}h1{font-size:clamp(26px,4.2vw,42px);letter-spacing:-.045em;margin:0}.tag{font:700 .78rem ui-monospace,monospace;letter-spacing:.1em;color:var(--acid)}.header-sub{margin:4px 0;color:var(--sub)}h2{margin:0 0 9px;font-size:20px}.layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:14px;margin:14px 0}.panel,.world{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}.panel{padding:14px}.world{position:relative;min-height:305px}.map{position:relative;min-height:325px;aspect-ratio:16/11;overflow:hidden;background:#202a21}canvas{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:manipulation}.hotspot{position:absolute;transform:translate(-50%,-50%);border-radius:4px;padding:3px 6px;color:#111810;background:var(--acid);font-size:13px;min-height:33px;white-space:nowrap;box-shadow:0 0 0 2px #28382280}.hotspot:hover{background:#e9f5ab}.walks{padding:11px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)}button,select,textarea{font:inherit;color:var(--ink);background:#29382e;border:1px solid #4c5b4e;border-radius:6px}button{padding:8px 10px;cursor:pointer;font-weight:650;min-height:42px}button:hover:not(:disabled){border-color:var(--acid)}button:disabled{opacity:.47;cursor:not-allowed}select{padding:8px 6px;min-height:42px}.primary{background:var(--acid);color:#161f13;border-color:var(--acid)}.alt{background:#373320;border-color:#726548}.actions{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}.metric{font:700 clamp(24px,4vw,34px) ui-monospace,monospace;color:var(--acid);margin:5px 0}.caption,.muted{color:var(--sub);margin:5px 0}.trend svg{display:block;width:100%;height:auto;background:#15201a;border:1px solid #38483b;border-radius:6px}.status{min-height:25px;margin:6px 0;color:var(--orange);font-size:.9rem}.notebook{margin-top:12px}.notebook ol{padding-left:24px;margin:4px 0 10px}.notebook li{margin-bottom:6px}.notebook textarea{display:block;padding:8px;width:100%;min-height:65px;margin:6px 0}.foot{color:var(--sub);font-size:.86rem;margin:9px 0}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:2px}#review{border-left:3px solid var(--acid);padding-left:10px}
+@media(max-width:760px){main{padding:12px}.layout{grid-template-columns:1fr}.map{min-height:290px;aspect-ratio:4/3}.world{min-height:0}.walks{padding:8px}.walks button{font-size:.85rem;padding:6px 7px}.header-sub{font-size:.9rem}}
+</style>
+<main>
+<header><div><div class="tag">PLANTDOCTOR / BAY 04</div><h1>Ruang HX</h1><p class="header-sub">Uji perubahan, bandingkan hasil, serahkan catatan shift.</p></div>
+<label><span class="tag">Shift</span><br><select id="scenario" aria-label="Pilih shift"><option>HX-11</option><option>HX-12</option><option>HX-13</option></select></label></header>
+<div class="layout">
+<section class="world" aria-label="Ruang mesin tiga dimensi">
+<div id="map" class="map"><canvas id="scene" aria-hidden="true"></canvas><div id="pins"></div></div>
+<nav id="walks" class="walks" aria-label="Pindah stasiun"><span class="tag">JALAN KE</span></nav>
+</section>
+<section class="panel" aria-label="Stasiun dan tren">
+<div class="tag" id="at">PANEL</div><h2 id="station">Tren outlet</h2>
+<div class="metric" id="reading">--</div><p class="caption" id="detail"></p>
+<div class="trend"><svg viewBox="0 0 320 104" role="img" aria-label="Tren suhu yang terbaca pada panel">
+<path d="M37 13H311 M37 45H311 M37 77H311" stroke="#3f4e41" fill="none"/>
+<g fill="#a6b7ac" font-size="12"><text x="5" y="17">70°</text><text x="5" y="49">63°</text><text x="5" y="81">56°</text><text x="39" y="98">tren terbaru / °C</text></g>
+<polyline id="graph" fill="none" stroke="#d9ef84" stroke-width="2.8" stroke-linejoin="round"/>
+</svg></div>
+<p class="status" id="hint" aria-live="polite"></p>
+<div class="actions"><button class="primary" id="action" type="button"></button><button id="sample" type="button">Catat pembacaan</button></div>
+</section></div>
+<section class="panel notebook"><h2>Serah terima</h2><p class="muted" id="empty">Belum ada catatan. Coba catat kondisi awal sebelum menjalankan uji.</p><ol id="log"></ol>
+<label for="notes">Catatanmu <span class="muted">(opsional)</span></label><textarea id="notes" maxlength="600" placeholder="Apa yang berubah setelah diuji? Apa yang belum bisa dipastikan?"></textarea>
+<div class="actions"><button id="finish" type="button">Serahkan shift</button><button id="restart" type="button">Mulai lagi</button></div>
+<p id="review" aria-live="polite" hidden></p></section>
+<p class="foot">Simulasi edukasi. Angka, mode uji, dan respons waktu di sini bukan prosedur operasi pabrik.</p>
+</main>
+<script>/*ROOM_SCRIPTS*/</script>
+</html>
