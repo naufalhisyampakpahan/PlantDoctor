@@ -13,13 +13,19 @@ class Reading:
 
 def diagnose(r: Reading, cp_hot: float = 4180, cp_cold: float = 4180,
              threshold: float = 0.05, min_duty: float = 1000) -> dict:
-    """Compare duties in watts; flags inconsistency, not a proven root cause."""
+    """Compare duties in watts; flags inconsistency, not a proven root cause.
+
+    Raise ValueError for invalid inputs or non-finite computed heat duties.
+    Finite reversed or low duties return an out-of-scope result.
+    """
     if not all(isfinite(v) for v in (*vars(r).values(), cp_hot, cp_cold, threshold, min_duty)):
         raise ValueError('Inputs must be finite')
     if min(r.hot_flow, r.cold_flow, cp_hot, cp_cold, min_duty) <= 0 or not 0 < threshold < 1:
         raise ValueError('Invalid flow, heat capacity, threshold or minimum duty')
     hot = r.hot_flow * cp_hot * (r.hot_in - r.hot_out)
     cold = r.cold_flow * cp_cold * (r.cold_out - r.cold_in)
+    if not isfinite(hot) or not isfinite(cold):
+        raise ValueError('Derived heat duties must be finite')
     if hot < 0 or cold < 0 or max(hot, cold) < min_duty:
         return {'status': 'out_of_scope', 'hot_duty_w': hot, 'cold_duty_w': cold,
                 'relative_residual': None, 'hypotheses': []}
