@@ -26,3 +26,39 @@ class BalanceTests(unittest.TestCase):
     def test_nan(self):
         with self.assertRaises(ValueError):
             diagnose(Reading(2, 2, float('nan'), 60, 20, 40))
+
+    def test_nonfinite_derived_duties_are_rejected(self):
+        cases = (
+            Reading(1e308, 2, 80, 60, 20, 40),       # positive overflow
+            Reading(2, 1e308, 80, 60, 20, 40),       # cold side
+            Reading(1e308, 2, 60, 80, 20, 40),       # negative overflow
+            Reading(1e308, 2, 80, 80, 20, 40),       # infinity times zero
+            Reading(2, 2, 1e308, -1e308, 20, 40),    # subtraction overflow
+        )
+        for inputs in cases:
+            with self.subTest(inputs=inputs):
+                with self.assertRaisesRegex(ValueError, 'Derived heat duties must be finite'):
+                    diagnose(inputs)
+
+    def test_finite_reversed_duty_abstains(self):
+        result = diagnose(Reading(2, 2, 60, 80, 20, 40))
+        self.assertEqual(result['status'], 'out_of_scope')
+        self.assertIsNone(result['relative_residual'])
+        self.assertEqual(result['hot_duty_w'], -167200)
+
+    def test_large_finite_duties_are_compared(self):
+        result = diagnose(Reading(5e303, 5e303, 80, 75, 20, 25))
+        self.assertEqual(result['status'], 'consistent')
+        self.assertEqual(result['relative_residual'], 0)
+
+    def test_one_zero_duty_still_reports_imbalance(self):
+        result = diagnose(Reading(2, 2, 80, 60, 20, 20))
+        self.assertEqual(result['status'], 'imbalance')
+        self.assertEqual(result['cold_duty_w'], 0)
+        self.assertEqual(result['relative_residual'], 1)
+
+    def test_threshold_equality_still_reports_consistent(self):
+        result = diagnose(Reading(1, 1, 80, 60, 20, 35),
+                          cp_hot=100, cp_cold=100, threshold=.25)
+        self.assertEqual(result['relative_residual'], .25)
+        self.assertEqual(result['status'], 'consistent')
