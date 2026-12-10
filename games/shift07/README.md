@@ -20,6 +20,10 @@ Open http://localhost:8000 (a compiled static host is appropriate for mobile).
 Tap a floor spot or use the arrows to move. When close to an object, tap it
 or use the action control. The independent probe is at the HX.
 Ganti shift switches between the two cases without exposing their fault labels.
+Handover requires normal pump mode, cold flow within 0.05 kg/s of the
+2.00 kg/s target and acceptable temperatures for two consecutive simulation
+seconds. Record a fresh probe reading during that stable interval; a reading
+taken while the pump is still settling cannot close the round.
 
 The numbers use a steady-state counterflow effectiveness–NTU calculation
 with constant heat capacities. First-order display and flow response and

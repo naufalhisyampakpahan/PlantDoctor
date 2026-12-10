@@ -1,5 +1,5 @@
 import * as T from "three";
-import {create,measure,pump,swap,tick,indicated,limit,closeRound} from "./model.mjs";
+import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound} from "./model.mjs";
 const $=id=>document.getElementById(id), mount=$("scene");
 let state=create(),round=1,priorRead=0,last=0,loc=null,target=null,face=0,anim=0,logKey="";
 const keys={left:false,right:false};
@@ -176,10 +176,17 @@ function use(){
   swap(state);say("Modul uji diganti. Ambil ulang bacaan probe sebelum serah terima.");
  } else{
   if(closeRound(state)){say("Shift beres. Suhu stabil dan pembacaan sudah cocok.");state.log.push("Shift diserahkan setelah pembacaan diverifikasi.");}
-  else if(!state.sample){say("Ambil bacaan probe di HX dulu untuk memverifikasi kondisi.");}
-  else if(state.mode==="boost"){say("Pompa masih di mode uji. Balikkan ke normal sebelum serah terima.");}
-  else if(state.stable<2){say("Belum stabil. Periksa tren dan cari sumber masalahnya.");}
-  else{say("Ambil bacaan probe baru; catatan sebelumnya belum mewakili kondisi sekarang.");}
+  else{
+   const feedback={
+    "test-mode":"Pompa masih di mode uji. Kembalikan ke mode normal sebelum serah terima.",
+    flow:"Aliran dingin belum mendekati 2,00 kg/s. Cek bacaan di pompa.",
+    sensor:"Pembacaan belum cocok. Bandingkan angka panel dengan probe HX.",
+    temperature:"Suhu outlet masih di atas batas. Pantau tren setelah tindakanmu.",
+    settling:"Bacaan sudah masuk batas. Tunggu hingga stabil selama 2 detik.",
+    probe:"Ambil bacaan probe baru di HX selagi kondisi stabil."
+   };
+   say(feedback[handoverStatus(state)]);
+  }
  }
  ui();
 }
@@ -188,7 +195,7 @@ function ui(){
  $("place").textContent=a?a.key:"LORONG OPERASI";
  $("eyebrow").textContent=(a?a.key:"LORONG")+" / SHIFT "+String(round).padStart(2,"0");
  $("tool-title").textContent=a?a.title:"Dekati alat untuk berinteraksi";
- const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, mode pompa normal, dan probe cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Pembacaan terakhir beda "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C.":"Butuh bacaan probe pembanding dari HX."};
+ const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Pembacaan terakhir beda "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C.":"Butuh bacaan probe pembanding dari HX."};
  $("tool-detail").textContent=loc?detail[loc]:"Ketuk area lantai atau tekan tombol jalan.";
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
  const u=$("use");u.textContent=state.closed?"Shift selesai":actions[loc]||"Belum dekat alat";u.disabled=!loc||state.closed;
