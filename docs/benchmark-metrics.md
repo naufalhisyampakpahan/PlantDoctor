@@ -2,12 +2,14 @@
 
 This baseline evaluates labelled samples without silently dropping abstentions.
 Use independently defined fault labels, not labels derived from the detector.
-The current adapter accepts the three statuses emitted by the steady-state
-energy-balance diagnostic.
+The evaluator accepts the point diagnostic statuses and the optional
+uncertainty-screen status `insufficient_evidence`.
 
 - TP/FP: imbalance on fault/normal samples.
 - TN/FN: consistent on normal/fault samples.
-- Abstentions: out_of_scope, counted separately by true class.
+- Abstentions: `out_of_scope` (outside the point model) and
+  `insufficient_evidence` (uncertainty prevents a decision). Both count toward
+  the class-specific abstention totals, with separate counts by reason.
 - Coverage: non-abstained samples / all samples.
 - Recall: TP / (TP + FN + fault abstentions).
 - False alarm rate: FP / (FP + TN + normal abstentions).
