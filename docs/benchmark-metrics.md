@@ -26,3 +26,34 @@ Future work should split datasets by independent runs, calibrate thresholds on
 training/validation runs only, and evaluate held-out runs with documented labels.
 
 Run: python -m unittest discover -s tests -v
+
+## Same readings, different conditions
+
+From the repository root, run the five-row synthetic example:
+
+```sh
+python -m plantdoctor.benchmark_example
+```
+
+The label is **injected physical thermal imbalance**, not "any fault". One
+balanced sample with an injected cold-outlet sensor bias and one physically
+imbalanced sample with no bias both report 38.9 °C at the outlet. The two inputs
+are identical, so any deterministic method given only those measurements will
+give them the same decision. A reversed cold-duty row tests the scope boundary;
+it is a negative for this specific target by construction, not evidence of
+normal operation.
+
+On a checkout that also includes the uncertainty screen in draft #5 and its
+finite-duty guard in #9, add `--uncertainty` to emit both results in one JSON
+report. Its temperature standard uncertainties are 0.15 °C each; flow
+uncertainty is zero and the expansion factor is 2. The report represents each
+rate as `[numerator, denominator]`.
+
+| Diagnostic method | Coverage | Recall | False alarms |
+| --- | ---: | ---: | ---: |
+| Point, ±5% threshold | 4/5 | 2/2 | 1/3 |
+| Uncertainty screen | 2/5 | 1/2 | 0/3 |
+
+The uncertainty screen declines to decide for both identical readings. This
+avoids the false alarm but also leaves the mild physical imbalance unreported.
+The example demonstrates that trade-off, not calibrated diagnostic performance.
