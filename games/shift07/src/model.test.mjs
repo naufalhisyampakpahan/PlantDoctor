@@ -1,5 +1,6 @@
 import {test} from "node:test";import assert from "node:assert/strict";
 import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,equilibrium} from "./model.mjs";
+import {trendData,WINDOW_SECONDS,TEMP_MIN,TEMP_MAX} from "./trend.mjs";
 function wait(s,seconds=15){for(let i=0;i<seconds*20;i++)tick(s,.05);}
 test("same starting indication, different true temperature",()=>{
  const a=create("flow"),b=create("sensor");assert(Math.abs(indicated(a)-indicated(b))<1e-9);assert(measure(a).actual>63);assert.equal(measure(b).actual,60);
@@ -60,4 +61,26 @@ test("stability uses consecutive simulation seconds at each frame cadence",()=>{
   const finishedAt=s.t;
   tick(s,.05);assert.equal(s.t,finishedAt);
  }
+});
+
+test("trend uses recorded time and shows the independent probe, not the indicated temperature",()=>{
+ const s=create("sensor");
+ tick(s,.05);measure(s);tick(s,.05);
+ const {start,end,points,probe}=trendData(s);
+ assert.equal(start,0);
+ assert.equal(end,WINDOW_SECONDS);
+ assert.equal(points[0].x,.05/WINDOW_SECONDS);
+ assert.equal(probe.x,points[0].x);
+ assert.equal(probe.y,(TEMP_MAX-s.sample.actual)/(TEMP_MAX-TEMP_MIN));
+ assert.notEqual(probe.y,points[0].y);
+});
+
+test("older probe leaves the graph without erasing the last recorded sample",()=>{
+ const s=create();measure(s);wait(s,25);
+ const trend=trendData(s);
+ assert.equal(trend.end,s.t);
+ assert.equal(trend.start,s.t-WINDOW_SECONDS);
+ assert.equal(trend.probe,null);
+ assert.equal(s.sample.t,0);
+ assert(trend.points.every(({x})=>x>=0&&x<=1));
 });

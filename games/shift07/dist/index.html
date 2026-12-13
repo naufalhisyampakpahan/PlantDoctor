@@ -9,7 +9,27 @@
 </div>
 <nav class="move" aria-label="Bergerak"><button id="left" type="button" aria-label="Jalan kiri">◀</button><span>Sentuh lantai untuk jalan<br><small>PC: A / D atau tombol arah</small></span><button id="right" type="button" aria-label="Jalan kanan">▶</button></nav>
 <div class="columns"><section class="action-panel"><div class="kicker" id="eyebrow">PANEL KONTROL</div><h2 id="tool-title">Lihat gejala dulu</h2><p id="tool-detail"></p><div class="actions"><button id="use" type="button" class="primary"></button></div><p id="message" role="status"></p></section>
-<section class="chart-panel"><div class="kicker">INDIKASI PANEL · °C</div><div class="readout" id="temp">--</div><svg viewBox="0 0 310 78" aria-label="Grafik suhu outlet" role="img"><path d="M0 10H310 M0 38H310 M0 66H310" fill="none" stroke="#3c5044"/><path d="M0 47H310" fill="none" stroke="#9db38b" stroke-dasharray="4 5"/><polyline id="trend" points="" fill="none" stroke="#efad78" stroke-width="2.4"/></svg><small>Garis putus-putus: batas latihan 61,5 °C.</small></section></div>
+<section class="chart-panel" aria-label="Bacaan outlet">
+<div class="kicker">INDIKASI PANEL · °C</div>
+<div class="readout" id="temp">--</div>
+<svg viewBox="0 0 310 102" aria-label="Tren suhu outlet sepanjang 20 detik simulasi" role="img">
+<defs><clipPath id="trend-clip"><rect x="27" y="8" width="269" height="74"/></clipPath></defs>
+<g class="trend-grid" fill="none"><path d="M27 8H296 M27 45H296 M27 82H296"/></g>
+<g class="trend-label" text-anchor="end"><text x="22" y="12">72°</text><text x="22" y="49">64°</text><text x="22" y="86">56°</text></g>
+<g clip-path="url(#trend-clip)">
+<line id="trend-limit" x1="27" x2="296" stroke="#9db38b" stroke-dasharray="4 5"/>
+<polyline id="trend" points="" fill="none" stroke="#efad78" stroke-width="2"/>
+<circle id="probe-marker" r="3.5" fill="#bde9fb" stroke="#233139" visibility="hidden"/>
+</g>
+<g class="trend-label"><text id="trend-start" x="27" y="99">0 s</text><text id="trend-end" x="296" y="99" text-anchor="end">20 s</text></g>
+</svg>
+<small>Putus-putus: batas latihan 61,5 °C. Titik biru: hasil probe.</small>
+<div class="evidence">
+<strong>Probe HX terakhir</strong>
+<p id="probe-pair">Belum diukur. Datangi HX untuk mendapat bacaan pembanding.</p>
+<small id="probe-state"></small>
+</div>
+</section></div>
 <section class="notes"><strong>Log shift</strong><ol id="log"><li>Belum ada tindakan.</li></ol></section>
 </section><footer>Latihan dengan data sintetis. Bukan prosedur atau kendali alat industri.</footer></main>
 <script>window.addEventListener("error",function(){var p=document.getElementById("startup");if(p&&!p.hidden)p.textContent="Ruang 3D tidak berhasil dimulai. Coba buka link di Chrome, bukan penampil file.";});</script><script src="./game.js" defer></script>

@@ -29,3 +29,9 @@ The numbers use a steady-state counterflow effectiveness–NTU calculation
 with constant heat capacities. First-order display and flow response and
 sensor bias are illustrative teaching parameters. Nothing is calibrated for
 real process operation, industrial alarms, or operating procedures.
+
+The panel chart keeps a twenty-second simulation-time window on a fixed
+temperature scale. The blue point is one independent HX probe sample, not a
+continuous probe trace. The panel retains the last paired probe/indicated
+values at the time of measurement, even after that point leaves the chart.
+A reading taken before an intervention is labelled as historical.

@@ -1,5 +1,6 @@
 import * as T from "three";
 import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound} from "./model.mjs";
+import {trendData,temperatureY} from "./trend.mjs";
 const $=id=>document.getElementById(id), mount=$("scene");
 let state=create(),round=1,priorRead=0,last=0,loc=null,target=null,face=0,anim=0,logKey="";
 const keys={left:false,right:false};
@@ -190,6 +191,25 @@ function use(){
  }
  ui();
 }
+const plotX=x=>27+x*269, plotY=y=>8+y*74;
+const limitY=plotY(temperatureY(limit));
+$("trend-limit").setAttribute("y1",limitY);
+$("trend-limit").setAttribute("y2",limitY);
+function updateEvidence(){
+ const {start,end,points,probe}=trendData(state);
+ $("trend").setAttribute("points",points.map(({x,y})=>plotX(x)+","+plotY(y)).join(" "));
+ $("trend-start").textContent=fmt(start,0)+" s";
+ $("trend-end").textContent=fmt(end,0)+" s";
+ const marker=$("probe-marker");
+ marker.setAttribute("visibility",probe?"visible":"hidden");
+ if(probe){marker.setAttribute("cx",plotX(probe.x));marker.setAttribute("cy",plotY(probe.y));}
+ const r=state.sample;
+ $("probe-pair").textContent=r
+  ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur)"
+  : "Belum diukur. Datangi HX untuk mendapat bacaan pembanding.";
+ $("probe-state").textContent=r ? "Diukur pada "+fmt(r.t,1)+" s simulasi."
+  +(r.t<=state.changedAt?" Diambil sebelum tindakan terakhir.":!probe?" Di luar grafik 20 detik.":"") : "";
+}
 function ui(){
  const a=loc?station[loc]:null;
  $("place").textContent=a?a.key:"LORONG OPERASI";
@@ -201,8 +221,7 @@ function ui(){
  const u=$("use");u.textContent=state.closed?"Shift selesai":actions[loc]||"Belum dekat alat";u.disabled=!loc||state.closed;
  $("temp").textContent=fmt(indicated(state))+" °C";
  const ok=indicated(state)<=limit;$("alarm").textContent=state.closed?"SHIFT SELESAI":ok?"OUTLET DALAM BATAS":"SUHU OUTLET TINGGI";$("alarm").classList.toggle("ok",ok);
- const h=state.history, values=h.length>1?h.map((p,i)=>(i*310/(h.length-1))+","+Math.max(4,Math.min(74,(70-p.v)*5.6))):["0,36","310,36"];
- $("trend").setAttribute("points",values.join(" "));
+ updateEvidence();
  $("trend").setAttribute("stroke",ok?"#dfef9e":"#efad78");
  const logs=state.log.slice(-6);
  const k=logs.join("|");if(k!==logKey){logKey=k;$("log").replaceChildren(...(logs.length?logs:["Belum ada tindakan."]).map(s=>{const l=document.createElement("li");l.textContent=s;return l;}));}
