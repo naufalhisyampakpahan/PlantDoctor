@@ -6,6 +6,7 @@ def threshold_sweep(samples, thresholds):
 
     Samples are (is_fault: bool, absolute_residual: float | None).
     Rates use all true-class samples, including abstentions.
+    Scored counts show how coverage is distributed across true classes.
     """
     rows = list(samples)
     if not rows:
@@ -20,13 +21,16 @@ def threshold_sweep(samples, thresholds):
         raise ValueError("Thresholds must be finite and in (0, 1)")
     faults = sum(label for label, _ in rows)
     normals = len(rows) - faults
-    covered = sum(score is not None for _, score in rows)
+    scored_faults = sum(label and score is not None for label, score in rows)
+    scored_normals = sum(not label and score is not None for label, score in rows)
+    covered = scored_faults + scored_normals
     results = []
     for threshold in sorted(set(candidates)):
         tp = sum(label and score is not None and score > threshold for label, score in rows)
         fp = sum(not label and score is not None and score > threshold for label, score in rows)
         results.append(dict(threshold=threshold, true_positives=tp, false_positives=fp,
                             fault_count=faults, normal_count=normals,
+                            scored_fault_count=scored_faults, scored_normal_count=scored_normals,
                             recall=tp / faults if faults else None,
                             false_alarm_rate=fp / normals if normals else None,
                             coverage=covered / len(rows)))

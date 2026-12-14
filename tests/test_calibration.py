@@ -31,3 +31,14 @@ class ThresholdSweepTests(unittest.TestCase):
 
     def test_duplicate_candidates(self):
         self.assertEqual(len(threshold_sweep([(False, 0)], [.1, .1])), 1)
+
+
+    def test_equal_overall_coverage_can_hide_all_faults_unscored(self):
+        mostly_normal = threshold_sweep([(True, None), (False, .02)], [.05])[0]
+        mostly_fault = threshold_sweep([(True, .02), (False, None)], [.05])[0]
+        for key in ("coverage", "recall", "false_alarm_rate"):
+            self.assertEqual(mostly_normal[key], mostly_fault[key])
+        self.assertEqual((mostly_normal["scored_fault_count"],
+                          mostly_normal["scored_normal_count"]), (0, 1))
+        self.assertEqual((mostly_fault["scored_fault_count"],
+                          mostly_fault["scored_normal_count"]), (1, 0))
