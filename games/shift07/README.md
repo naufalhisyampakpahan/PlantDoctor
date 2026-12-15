@@ -17,8 +17,9 @@ python -m http.server --directory dist 8000
 ```
 
 Open http://localhost:8000 (a compiled static host is appropriate for mobile).
-Tap a floor spot or use the arrows to move. When close to an object, tap it
-or use the action control. The independent probe is at the HX.
+Tap the floor or a station label, or use the arrows to move. Labels only
+move the operator. After stopping near a station, tap the model itself, press
+E, or use the action button. The independent probe is at the HX.
 Ganti shift switches between the two cases without exposing their fault labels.
 Handover requires normal pump mode, cold flow within 0.05 kg/s of the
 2.00 kg/s target and acceptable temperatures for two consecutive simulation

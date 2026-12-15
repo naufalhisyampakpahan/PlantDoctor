@@ -142,8 +142,17 @@ function pinLabels(){
   e.style.left=((screen.x+1)*50)+"%";e.style.top=((1-screen.y)*50)+"%";e.classList.toggle("near",loc===key);
  }
 }
-function engage(n){if(n===loc){use();return;}target=new T.Vector3(station[n].x,0,.68);}
-for(const n of Object.keys(station))$("pin-"+n).onclick=()=>engage(n);
+const isMoving=()=>target!==null||keys.left||keys.right;
+function walkTo(n){
+ if(n===loc&&!isMoving())return;
+ target=new T.Vector3(station[n].x,0,.68);
+}
+function engage(n){
+ if(n===loc&&!isMoving()){use();return;}
+ walkTo(n);
+}
+// Pins are wayfinding. Only the physical model or explicit action control can operate equipment.
+for(const n of Object.keys(station))$("pin-"+n).onclick=()=>walkTo(n);
 const ray=new T.Raycaster(), ground=new T.Plane(new T.Vector3(0,1,0),0);
 graphics.domElement.addEventListener("pointerup",e=>{
  const rect=graphics.domElement.getBoundingClientRect();
@@ -160,13 +169,14 @@ for(const [id,dir] of [["left",-1],["right",1]]){
  b.addEventListener("click",e=>{if(e.detail===0)nudge(dir);});
 }
 const keyMap={ArrowLeft:"left",ArrowRight:"right",a:"left",d:"right"};
-addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();});
+addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();if(!e.repeat)keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();});
 addEventListener("keyup",e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=false;target=null;}});
-addEventListener("blur",()=>{keys.left=keys.right=false;});
+function stopWalking(){keys.left=keys.right=false;target=null;}
+addEventListener("blur",stopWalking);
 const fmt=(x,n=1)=>x.toLocaleString("id-ID",{minimumFractionDigits:n,maximumFractionDigits:n});
 const say=s=>$("message").textContent=s;
 function use(){
- if(!loc||state.closed)return;
+ if(!loc||isMoving()||state.closed)return;
  if(loc==="hx"){
   const r=measure(state);state.log.push("Probe "+fmt(r.actual)+" °C; panel "+fmt(r.shown)+" °C.");
   say(Math.abs(r.shown-r.actual)>.55?"Kedua sensor tidak cocok. Periksa pemancar outlet.":"Sensor cocok. Kalau suhu tetap tinggi, lihat aliran pendingin.");
@@ -218,7 +228,7 @@ function ui(){
  const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Pembacaan terakhir beda "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C.":"Butuh bacaan probe pembanding dari HX."};
  $("tool-detail").textContent=loc?detail[loc]:"Ketuk area lantai atau tekan tombol jalan.";
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
- const u=$("use");u.textContent=state.closed?"Shift selesai":actions[loc]||"Belum dekat alat";u.disabled=!loc||state.closed;
+ const u=$("use");const moving=isMoving();u.textContent=state.closed?"Shift selesai":moving?"Sedang berjalan…":actions[loc]||"Belum dekat alat";u.disabled=!loc||moving||state.closed;
  $("temp").textContent=fmt(indicated(state))+" °C";
  const ok=indicated(state)<=limit;$("alarm").textContent=state.closed?"SHIFT SELESAI":ok?"OUTLET DALAM BATAS":"SUHU OUTLET TINGGI";$("alarm").classList.toggle("ok",ok);
  updateEvidence();
@@ -227,7 +237,7 @@ function ui(){
  const k=logs.join("|");if(k!==logKey){logKey=k;$("log").replaceChildren(...(logs.length?logs:["Belum ada tindakan."]).map(s=>{const l=document.createElement("li");l.textContent=s;return l;}));}
 }
 $("use").onclick=use;
-$("new").onclick=()=>{round++;state=create(round%2?"flow":"sensor");avatar.position.set(-4.2,0,.85);target=null;logKey=".";say("Shift berikutnya. Gejalanya bisa sama, penyebabnya belum tentu.");loc=nearby();ui();};
+$("new").onclick=()=>{round++;state=create(round%2?"flow":"sensor");avatar.position.set(-4.2,0,.85);stopWalking();logKey=".";say("Shift berikutnya. Gejalanya bisa sama, penyebabnya belum tentu.");loc=nearby();ui();};
 $("new").disabled=false;
 $("game").hidden=false;$("startup").hidden=true;
 fit();window.addEventListener("resize",fit);loc=nearby();ui();
