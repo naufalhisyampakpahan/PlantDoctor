@@ -179,7 +179,7 @@ function use(){
  if(!loc||isMoving()||state.closed)return;
  if(loc==="hx"){
   const r=measure(state);state.log.push("Probe "+fmt(r.actual)+" °C; panel "+fmt(r.shown)+" °C.");
-  say(Math.abs(r.shown-r.actual)>.55?"Kedua sensor tidak cocok. Periksa pemancar outlet.":"Sensor cocok. Kalau suhu tetap tinggi, lihat aliran pendingin.");
+  say("Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C pada saat yang sama.");
  } else if(loc==="pump"){
   pump(state);say("Pompa diubah. Butuh beberapa detik sampai suhu ikut berubah.");
  } else if(loc==="sensor"){
@@ -190,13 +190,10 @@ function use(){
   else{
    const feedback={
     "test-mode":"Pompa masih di mode uji. Kembalikan ke mode normal sebelum serah terima.",
-    flow:"Aliran dingin belum mendekati 2,00 kg/s. Cek bacaan di pompa.",
-    sensor:"Pembacaan belum cocok. Bandingkan angka panel dengan probe HX.",
-    temperature:"Suhu outlet masih di atas batas. Pantau tren setelah tindakanmu.",
     settling:"Bacaan sudah masuk batas. Tunggu hingga stabil selama 2 detik.",
     probe:"Ambil bacaan probe baru di HX selagi kondisi stabil."
    };
-   say(feedback[handoverStatus(state)]);
+   say(feedback[handoverStatus(state)] ?? "Syarat serah terima belum terpenuhi. Cocokkan bacaan panel dan alat di lapangan.");
   }
  }
  ui();
@@ -215,7 +212,7 @@ function updateEvidence(){
  if(probe){marker.setAttribute("cx",plotX(probe.x));marker.setAttribute("cy",plotY(probe.y));}
  const r=state.sample;
  $("probe-pair").textContent=r
-  ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur)"
+  ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur) · selisih "+fmt(Math.abs(r.shown-r.actual))+" °C"
   : "Belum diukur. Datangi HX untuk mendapat bacaan pembanding.";
  $("probe-state").textContent=r ? "Diukur pada "+fmt(r.t,1)+" s simulasi."
   +(r.t<=state.changedAt?" Diambil sebelum tindakan terakhir.":!probe?" Di luar grafik 20 detik.":"") : "";
@@ -225,7 +222,7 @@ function ui(){
  $("place").textContent=a?a.key:"LORONG OPERASI";
  $("eyebrow").textContent=(a?a.key:"LORONG")+" / SHIFT "+String(round).padStart(2,"0");
  $("tool-title").textContent=a?a.title:"Dekati alat untuk berinteraksi";
- const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Pembacaan terakhir beda "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C.":"Butuh bacaan probe pembanding dari HX."};
+ const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Selisih probe dan panel saat diukur: "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C."+(state.sample.t<=state.changedAt?" Sampel sebelum tindakan terakhir.":""):"Butuh bacaan probe pembanding dari HX."};
  $("tool-detail").textContent=loc?detail[loc]:"Ketuk area lantai atau tekan tombol jalan.";
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
  const u=$("use");const moving=isMoving();u.textContent=state.closed?"Shift selesai":moving?"Sedang berjalan…":actions[loc]||"Belum dekat alat";u.disabled=!loc||moving||state.closed;
