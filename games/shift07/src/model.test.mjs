@@ -84,3 +84,35 @@ test("older probe leaves the graph without erasing the last recorded sample",()=
  assert.equal(s.sample.t,0);
  assert(trend.points.every(({x})=>x>=0&&x<=1));
 });
+
+test("only an applied action updates the trend marker and before reading",()=>{
+ const s=create("sensor");
+ const before=indicated(s);
+ assert.equal(trendData(s).action,null);
+ assert.equal(swap(s),false);
+ assert.equal(s.lastAction,null);
+ wait(s,1);
+ measure(s);
+ assert.equal(s.lastAction,null);
+ const t=s.t;
+ assert(swap(s));
+ assert.equal(s.lastAction.t,t);
+ assert.equal(s.lastAction.before,before);
+ assert.equal(indicated(s),60);
+ assert.equal(trendData(s).action.x,t/WINDOW_SECONDS);
+ wait(s,2);
+ assert.equal(s.lastAction.before,before);
+ pump(s);
+ assert.equal(s.lastAction.t,s.t);
+ assert.equal(s.lastAction.before,60);
+});
+
+test("action marker ages out without erasing the comparison; new shift starts empty",()=>{
+ const s=create("flow");
+ pump(s);
+ assert.equal(trendData(s).action.x,0);
+ wait(s,21);
+ assert.equal(trendData(s).action,null);
+ assert.equal(s.lastAction.t,0);
+ assert.equal(create().lastAction,null);
+});

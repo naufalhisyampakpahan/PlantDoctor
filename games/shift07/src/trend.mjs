@@ -17,5 +17,8 @@ export function trendData(state) {
  const reading = state.sample;
  const probe = reading && reading.t >= start && reading.t <= state.t
   ? project(reading.t,reading.actual) : null;
- return {start,end,points,probe};
+ const latest = state.lastAction;
+ const action = latest && latest.t >= start && latest.t <= state.t
+  ? project(latest.t,latest.before) : null;
+ return {start,end,points,probe,action};
 }

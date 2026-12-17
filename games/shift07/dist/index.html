@@ -18,12 +18,15 @@
 <g class="trend-label" text-anchor="end"><text x="22" y="12">72°</text><text x="22" y="49">64°</text><text x="22" y="86">56°</text></g>
 <g clip-path="url(#trend-clip)">
 <line id="trend-limit" x1="27" x2="296" stroke="#9db38b" stroke-dasharray="4 5"/>
+<line id="action-marker" y1="8" y2="82" stroke="#e4c6ff" stroke-width="2" stroke-dasharray="2 3" visibility="hidden"/>
 <polyline id="trend" points="" fill="none" stroke="#efad78" stroke-width="2"/>
 <circle id="probe-marker" r="3.5" fill="#bde9fb" stroke="#233139" visibility="hidden"/>
 </g>
 <g class="trend-label"><text id="trend-start" x="27" y="99">0 s</text><text id="trend-end" x="296" y="99" text-anchor="end">20 s</text></g>
 </svg>
-<small>Putus-putus: batas latihan 61,5 °C. Titik biru: hasil probe.</small>
+<small>Batas: 61,5 °C. Titik biru: probe. Garis tegak: tindakan terakhir.</small>
+<div class="evidence"><strong id="trend-action">Belum ada tindakan pada alat.</strong>
+<p id="trend-response"></p></div>
 <div class="evidence">
 <strong>Probe HX terakhir</strong>
 <p id="probe-pair">Belum diukur. Datangi HX untuk mendapat bacaan pembanding.</p>

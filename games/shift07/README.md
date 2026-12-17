@@ -35,6 +35,10 @@ The panel chart keeps a twenty-second simulation-time window on a fixed
 temperature scale. The blue point is one independent HX probe sample, not a
 continuous probe trace. The panel retains the last paired probe/indicated
 values at the time of measurement, even after that point leaves the chart.
-A reading taken before an intervention is labelled as historical.
+A reading taken before an intervention is labelled as historical. A vertical
+marker shows when the latest equipment action happened; the panel compares
+its indication just before that action with the live indication. Those numbers
+are not extra probe samples. The marker leaves the graph after twenty
+simulation seconds, but the last action and comparison remain visible.
 
 Probe menampilkan suhu lokal dan indikasi panel pada waktu yang sama, beserta selisihnya. Bacaan sebelum tindakan terakhir tetap terlihat, tetapi ditandai sebagai sampel lama. Penolakan serah terima tidak menunjuk alat yang rusak; bandingkan bukti di ruang mesin sebelum bertindak.

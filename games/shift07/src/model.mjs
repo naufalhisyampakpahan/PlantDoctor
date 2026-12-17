@@ -11,7 +11,7 @@ export function create(fault="flow"){
  if(fault!=="flow"&&fault!=="sensor")throw new RangeError("Unknown case");
  const mode=fault==="flow"?"restricted":"normal",flow=flowModes[mode],actual=equilibrium(flow).hot;
  return {fault,t:0,mode,flow,actual,bias:fault==="sensor"?equilibrium(.94).hot-actual:0,
-   sample:null,changedAt:-1,closed:false,stable:0,stableSince:null,history:[],log:[]};
+   sample:null,lastAction:null,changedAt:-1,closed:false,stable:0,stableSince:null,history:[],log:[]};
 }
 export const indicated=s=>s.actual+s.bias;
 export const limit=LIMIT;
@@ -20,14 +20,20 @@ const tempReady=s=>s.actual<=LIMIT&&indicated(s)<=LIMIT;
 const sensorsAgree=s=>Math.abs(s.bias)<=.5;
 export function measure(s){return s.sample={t:s.t,actual:s.actual,shown:indicated(s)}}
 function resetStability(s){s.stable=0;s.stableSince=null;}
+function recordAction(s,label){
+ s.lastAction={t:s.t,label,before:indicated(s)};
+ s.changedAt=s.t;
+ resetStability(s);
+}
 export function pump(s){
  if(s.closed)return;
- s.mode=s.mode==="restricted"?"normal":s.mode==="normal"?"boost":"normal";s.changedAt=s.t;resetStability(s);
- s.log.push(s.mode==="boost"?"Pompa: laju uji dinaikkan.":"Pompa: mode normal dipulihkan.");
+ s.mode=s.mode==="restricted"?"normal":s.mode==="normal"?"boost":"normal";
+ const label=s.mode==="boost"?"Pompa ke mode uji":"Pompa ke mode normal";
+ recordAction(s,label);s.log.push(label+".");
 }
 export function swap(s){
  if(s.closed||!s.sample)return false;
- s.bias=0;resetStability(s);s.changedAt=s.t;s.log.push("Pemancar: modul uji diganti.");return true;
+ recordAction(s,"Modul pemancar diganti");s.bias=0;s.log.push("Pemancar: modul uji diganti.");return true;
 }
 export function tick(s,dt){
  if(s.closed)return;

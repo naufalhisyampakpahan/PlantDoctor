@@ -203,13 +203,26 @@ const limitY=plotY(temperatureY(limit));
 $("trend-limit").setAttribute("y1",limitY);
 $("trend-limit").setAttribute("y2",limitY);
 function updateEvidence(){
- const {start,end,points,probe}=trendData(state);
+ const {start,end,points,probe,action}=trendData(state);
  $("trend").setAttribute("points",points.map(({x,y})=>plotX(x)+","+plotY(y)).join(" "));
  $("trend-start").textContent=fmt(start,0)+" s";
  $("trend-end").textContent=fmt(end,0)+" s";
  const marker=$("probe-marker");
  marker.setAttribute("visibility",probe?"visible":"hidden");
  if(probe){marker.setAttribute("cx",plotX(probe.x));marker.setAttribute("cy",plotY(probe.y));}
+ const actionMark=$("action-marker");
+ actionMark.setAttribute("visibility",action?"visible":"hidden");
+ if(action){
+  const x=plotX(action.x);
+  actionMark.setAttribute("x1",x);actionMark.setAttribute("x2",x);
+ }
+ const latest=state.lastAction;
+ $("trend-action").textContent=latest
+  ? latest.label+" pada "+fmt(latest.t,1)+" s"+(action?".":" (di luar grafik).")
+  : "Belum ada tindakan pada alat.";
+ $("trend-response").textContent=latest
+  ? "Indikasi sebelum: "+fmt(latest.before)+"\u00a0°C · sekarang: "+fmt(indicated(state))+"\u00a0°C."
+  : "";
  const r=state.sample;
  $("probe-pair").textContent=r
   ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur) · selisih "+fmt(Math.abs(r.shown-r.actual))+" °C"
