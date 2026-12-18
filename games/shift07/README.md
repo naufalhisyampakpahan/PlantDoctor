@@ -17,11 +17,36 @@ python -m http.server --directory dist 8000
 ```
 
 Open http://localhost:8000 (a compiled static host is appropriate for mobile).
-Tap a floor spot or use the arrows to move. When close to an object, tap it
-or use the action control. The independent probe is at the HX.
+Tap the floor or a station label, or use the arrows to move. Labels only
+move the operator. After stopping near a station, tap the model itself, press
+E, or use the action button. The independent probe is at the HX.
 Ganti shift switches between the two cases without exposing their fault labels.
+Handover requires normal pump mode, cold flow within 0.05 kg/s of the
+2.00 kg/s target and acceptable temperatures for two consecutive simulation
+seconds. Record a fresh probe reading during that stable interval; a reading
+taken while the pump is still settling cannot close the round.
 
 The numbers use a steady-state counterflow effectiveness–NTU calculation
 with constant heat capacities. First-order display and flow response and
 sensor bias are illustrative teaching parameters. Nothing is calibrated for
 real process operation, industrial alarms, or operating procedures.
+
+The panel chart keeps a twenty-second simulation-time window on a fixed
+temperature scale. The blue point is one independent HX probe sample, not a
+continuous probe trace. The panel retains the last paired probe/indicated
+values at the time of measurement, even after that point leaves the chart.
+A reading taken before an intervention is labelled as historical. A vertical
+marker shows when the latest equipment action happened; the panel compares
+its indication just before that action with the live indication. Those numbers
+are not extra probe samples. The marker leaves the graph after twenty
+simulation seconds, but the last action and comparison remain visible.
+
+The separate HX measurement comparison records the paired probe and panel
+values at the time of each sample. The baseline is the last sample after the
+previous action, if any. The after reading appears only when the operator
+physically samples the HX again after the latest action. Missing readings are
+shown as missing; live panel movement never fills either slot. A new action
+starts a new comparison, and a new shift clears it. This record does not
+waive the separate stable-flow and fresh-sample rules for handover.
+
+Probe menampilkan suhu lokal dan indikasi panel pada waktu yang sama, beserta selisihnya. Bacaan sebelum tindakan terakhir tetap terlihat, tetapi ditandai sebagai sampel lama. Penolakan serah terima tidak menunjuk alat yang rusak; bandingkan bukti di ruang mesin sebelum bertindak.

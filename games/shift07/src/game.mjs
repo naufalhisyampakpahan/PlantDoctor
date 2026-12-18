@@ -1,5 +1,6 @@
 import * as T from "three";
-import {create,measure,pump,swap,tick,indicated,limit,closeRound} from "./model.mjs";
+import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,interventionEvidence} from "./model.mjs";
+import {trendData,temperatureY} from "./trend.mjs";
 const $=id=>document.getElementById(id), mount=$("scene");
 let state=create(),round=1,priorRead=0,last=0,loc=null,target=null,face=0,anim=0,logKey="";
 const keys={left:false,right:false};
@@ -141,8 +142,17 @@ function pinLabels(){
   e.style.left=((screen.x+1)*50)+"%";e.style.top=((1-screen.y)*50)+"%";e.classList.toggle("near",loc===key);
  }
 }
-function engage(n){if(n===loc){use();return;}target=new T.Vector3(station[n].x,0,.68);}
-for(const n of Object.keys(station))$("pin-"+n).onclick=()=>engage(n);
+const isMoving=()=>target!==null||keys.left||keys.right;
+function walkTo(n){
+ if(n===loc&&!isMoving())return;
+ target=new T.Vector3(station[n].x,0,.68);
+}
+function engage(n){
+ if(n===loc&&!isMoving()){use();return;}
+ walkTo(n);
+}
+// Pins are wayfinding. Only the physical model or explicit action control can operate equipment.
+for(const n of Object.keys(station))$("pin-"+n).onclick=()=>walkTo(n);
 const ray=new T.Raycaster(), ground=new T.Plane(new T.Vector3(0,1,0),0);
 graphics.domElement.addEventListener("pointerup",e=>{
  const rect=graphics.domElement.getBoundingClientRect();
@@ -159,16 +169,17 @@ for(const [id,dir] of [["left",-1],["right",1]]){
  b.addEventListener("click",e=>{if(e.detail===0)nudge(dir);});
 }
 const keyMap={ArrowLeft:"left",ArrowRight:"right",a:"left",d:"right"};
-addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();});
+addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();if(!e.repeat)keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();});
 addEventListener("keyup",e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=false;target=null;}});
-addEventListener("blur",()=>{keys.left=keys.right=false;});
+function stopWalking(){keys.left=keys.right=false;target=null;}
+addEventListener("blur",stopWalking);
 const fmt=(x,n=1)=>x.toLocaleString("id-ID",{minimumFractionDigits:n,maximumFractionDigits:n});
 const say=s=>$("message").textContent=s;
 function use(){
- if(!loc||state.closed)return;
+ if(!loc||isMoving()||state.closed)return;
  if(loc==="hx"){
   const r=measure(state);state.log.push("Probe "+fmt(r.actual)+" °C; panel "+fmt(r.shown)+" °C.");
-  say(Math.abs(r.shown-r.actual)>.55?"Kedua sensor tidak cocok. Periksa pemancar outlet.":"Sensor cocok. Kalau suhu tetap tinggi, lihat aliran pendingin.");
+  say("Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C pada saat yang sama.");
  } else if(loc==="pump"){
   pump(state);say("Pompa diubah. Butuh beberapa detik sampai suhu ikut berubah.");
  } else if(loc==="sensor"){
@@ -176,32 +187,88 @@ function use(){
   swap(state);say("Modul uji diganti. Ambil ulang bacaan probe sebelum serah terima.");
  } else{
   if(closeRound(state)){say("Shift beres. Suhu stabil dan pembacaan sudah cocok.");state.log.push("Shift diserahkan setelah pembacaan diverifikasi.");}
-  else if(!state.sample){say("Ambil bacaan probe di HX dulu untuk memverifikasi kondisi.");}
-  else if(state.mode==="boost"){say("Pompa masih di mode uji. Balikkan ke normal sebelum serah terima.");}
-  else if(state.stable<2){say("Belum stabil. Periksa tren dan cari sumber masalahnya.");}
-  else{say("Ambil bacaan probe baru; catatan sebelumnya belum mewakili kondisi sekarang.");}
+  else{
+   const feedback={
+    "test-mode":"Pompa masih di mode uji. Kembalikan ke mode normal sebelum serah terima.",
+    settling:"Bacaan sudah masuk batas. Tunggu hingga stabil selama 2 detik.",
+    probe:"Ambil bacaan probe baru di HX selagi kondisi stabil."
+   };
+   say(feedback[handoverStatus(state)] ?? "Syarat serah terima belum terpenuhi. Cocokkan bacaan panel dan alat di lapangan.");
+  }
  }
  ui();
+}
+const plotX=x=>27+x*269, plotY=y=>8+y*74;
+const limitY=plotY(temperatureY(limit));
+$("trend-limit").setAttribute("y1",limitY);
+$("trend-limit").setAttribute("y2",limitY);
+const measurementLine=(label,reading)=>reading
+ ? label+" ("+fmt(reading.t,1)+"\u00a0s): probe "+fmt(reading.actual)+"\u00a0°C · panel "+fmt(reading.shown)+"\u00a0°C"
+ : label+": belum ada sampel.";
+function showInterventionEvidence(){
+ const evidence=interventionEvidence(state), box=$("intervention-evidence");
+ if(box.hidden!==!evidence)box.hidden=!evidence;
+ if(!evidence)return;
+ for(const [id,label,reading] of [
+  ["intervention-before","Sebelum",evidence.before],
+  ["intervention-after","Sesudah",evidence.after]
+ ]){
+  const node=$(id),line=measurementLine(label,reading);
+  if(node.textContent!==line)node.textContent=line;
+ }
+}
+function sampleTiming(r){
+ if(r.t<state.changedAt)return " Diambil sebelum tindakan terakhir.";
+ if(r.t===state.changedAt)return " Diukur pada detik yang sama dengan tindakan. Ukur ulang.";
+ return "";
+}
+function updateEvidence(){
+ const {start,end,points,probe,action}=trendData(state);
+ $("trend").setAttribute("points",points.map(({x,y})=>plotX(x)+","+plotY(y)).join(" "));
+ $("trend-start").textContent=fmt(start,0)+" s";
+ $("trend-end").textContent=fmt(end,0)+" s";
+ const marker=$("probe-marker");
+ marker.setAttribute("visibility",probe?"visible":"hidden");
+ if(probe){marker.setAttribute("cx",plotX(probe.x));marker.setAttribute("cy",plotY(probe.y));}
+ const actionMark=$("action-marker");
+ actionMark.setAttribute("visibility",action?"visible":"hidden");
+ if(action){
+  const x=plotX(action.x);
+  actionMark.setAttribute("x1",x);actionMark.setAttribute("x2",x);
+ }
+ const latest=state.lastAction;
+ $("trend-action").textContent=latest
+  ? latest.label+" pada "+fmt(latest.t,1)+" s"+(action?".":" (di luar grafik).")
+  : "Belum ada tindakan pada alat.";
+ $("trend-response").textContent=latest
+  ? "Indikasi sebelum: "+fmt(latest.before)+"\u00a0°C · sekarang: "+fmt(indicated(state))+"\u00a0°C."
+  : "";
+ showInterventionEvidence();
+ const r=state.sample;
+ $("probe-pair").textContent=r
+  ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur) · selisih "+fmt(Math.abs(r.shown-r.actual))+" °C"
+  : "Belum diukur. Datangi HX untuk mendapat bacaan pembanding.";
+ $("probe-state").textContent=r ? "Diukur pada "+fmt(r.t,1)+" s simulasi."
+  +(sampleTiming(r)||(!probe?" Di luar grafik 20 detik.":"")) : "";
 }
 function ui(){
  const a=loc?station[loc]:null;
  $("place").textContent=a?a.key:"LORONG OPERASI";
  $("eyebrow").textContent=(a?a.key:"LORONG")+" / SHIFT "+String(round).padStart(2,"0");
  $("tool-title").textContent=a?a.title:"Dekati alat untuk berinteraksi";
- const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, mode pompa normal, dan probe cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Pembacaan terakhir beda "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C.":"Butuh bacaan probe pembanding dari HX."};
+ const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Selisih probe dan panel saat diukur: "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C."+sampleTiming(state.sample):"Butuh bacaan probe pembanding dari HX."};
  $("tool-detail").textContent=loc?detail[loc]:"Ketuk area lantai atau tekan tombol jalan.";
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
- const u=$("use");u.textContent=state.closed?"Shift selesai":actions[loc]||"Belum dekat alat";u.disabled=!loc||state.closed;
+ const u=$("use");const moving=isMoving();u.textContent=state.closed?"Shift selesai":moving?"Sedang berjalan…":actions[loc]||"Belum dekat alat";u.disabled=!loc||moving||state.closed;
  $("temp").textContent=fmt(indicated(state))+" °C";
  const ok=indicated(state)<=limit;$("alarm").textContent=state.closed?"SHIFT SELESAI":ok?"OUTLET DALAM BATAS":"SUHU OUTLET TINGGI";$("alarm").classList.toggle("ok",ok);
- const h=state.history, values=h.length>1?h.map((p,i)=>(i*310/(h.length-1))+","+Math.max(4,Math.min(74,(70-p.v)*5.6))):["0,36","310,36"];
- $("trend").setAttribute("points",values.join(" "));
+ updateEvidence();
  $("trend").setAttribute("stroke",ok?"#dfef9e":"#efad78");
  const logs=state.log.slice(-6);
  const k=logs.join("|");if(k!==logKey){logKey=k;$("log").replaceChildren(...(logs.length?logs:["Belum ada tindakan."]).map(s=>{const l=document.createElement("li");l.textContent=s;return l;}));}
 }
 $("use").onclick=use;
-$("new").onclick=()=>{round++;state=create(round%2?"flow":"sensor");avatar.position.set(-4.2,0,.85);target=null;logKey=".";say("Shift berikutnya. Gejalanya bisa sama, penyebabnya belum tentu.");loc=nearby();ui();};
+$("new").onclick=()=>{round++;state=create(round%2?"flow":"sensor");avatar.position.set(-4.2,0,.85);stopWalking();logKey=".";say("Shift berikutnya. Gejalanya bisa sama, penyebabnya belum tentu.");loc=nearby();ui();};
 $("new").disabled=false;
 $("game").hidden=false;$("startup").hidden=true;
 fit();window.addEventListener("resize",fit);loc=nearby();ui();
