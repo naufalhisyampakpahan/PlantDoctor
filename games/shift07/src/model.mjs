@@ -20,8 +20,15 @@ const tempReady=s=>s.actual<=LIMIT&&indicated(s)<=LIMIT;
 const sensorsAgree=s=>Math.abs(s.bias)<=.5;
 export function measure(s){return s.sample={t:s.t,actual:s.actual,shown:indicated(s)}}
 function resetStability(s){s.stable=0;s.stableSince=null;}
+// Snapshot an independent sample only if there was no intervening action.
+export function interventionEvidence(s){
+ const action=s.lastAction;
+ if(!action)return null;
+ return {before:action.probeBefore,after:s.sample?.t>action.t?s.sample:null};
+}
 function recordAction(s,label){
- s.lastAction={t:s.t,label,before:indicated(s)};
+ const probeBefore=s.sample?.t>s.changedAt?{...s.sample}:null;
+ s.lastAction={t:s.t,label,before:indicated(s),probeBefore};
  s.changedAt=s.t;
  resetStability(s);
 }

@@ -41,4 +41,12 @@ its indication just before that action with the live indication. Those numbers
 are not extra probe samples. The marker leaves the graph after twenty
 simulation seconds, but the last action and comparison remain visible.
 
+The separate HX measurement comparison records the paired probe and panel
+values at the time of each sample. The baseline is the last sample after the
+previous action, if any. The after reading appears only when the operator
+physically samples the HX again after the latest action. Missing readings are
+shown as missing; live panel movement never fills either slot. A new action
+starts a new comparison, and a new shift clears it. This record does not
+waive the separate stable-flow and fresh-sample rules for handover.
+
 Probe menampilkan suhu lokal dan indikasi panel pada waktu yang sama, beserta selisihnya. Bacaan sebelum tindakan terakhir tetap terlihat, tetapi ditandai sebagai sampel lama. Penolakan serah terima tidak menunjuk alat yang rusak; bandingkan bukti di ruang mesin sebelum bertindak.

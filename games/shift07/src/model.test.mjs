@@ -1,5 +1,5 @@
 import {test} from "node:test";import assert from "node:assert/strict";
-import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,equilibrium} from "./model.mjs";
+import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,equilibrium,interventionEvidence} from "./model.mjs";
 import {trendData,WINDOW_SECONDS,TEMP_MIN,TEMP_MAX} from "./trend.mjs";
 function wait(s,seconds=15){for(let i=0;i<seconds*20;i++)tick(s,.05);}
 test("same starting indication, different true temperature",()=>{
@@ -115,4 +115,43 @@ test("action marker ages out without erasing the comparison; new shift starts em
  assert.equal(trendData(s).action,null);
  assert.equal(s.lastAction.t,0);
  assert.equal(create().lastAction,null);
+});
+
+test("paired intervention samples distinguish sensor correction from thermal recovery",()=>{
+ for(const fault of ["flow","sensor"]){
+  const s=create(fault);
+  assert.equal(interventionEvidence(s),null);
+  const before=measure(s);
+  if(fault==="flow")pump(s);else assert(swap(s));
+  assert.deepEqual(interventionEvidence(s),{before,after:null});
+  wait(s,23);
+  assert.deepEqual(interventionEvidence(s),{before,after:null},"a live panel trend is not a probe sample");
+  const after=measure(s);
+  assert.deepEqual(interventionEvidence(s),{before,after});
+  if(fault==="flow"){assert(before.actual-after.actual>3);assert.equal(before.actual,before.shown);}
+  else{assert.equal(before.actual,after.actual);assert(before.shown-before.actual>3);}
+  assert.equal(after.actual,after.shown);
+ }
+});
+
+test("a later action cannot reuse a stale sample as its baseline",()=>{
+ const s=create();
+ measure(s);pump(s);
+ measure(s); // Same simulator tick cannot satisfy the fresh-sample gate.
+ pump(s);
+ assert.deepEqual(interventionEvidence(s),{before:null,after:null});
+ wait(s,1);
+ const fresh=measure(s);
+ assert.deepEqual(interventionEvidence(s),{before:null,after:fresh});
+ pump(s);
+ assert.deepEqual(interventionEvidence(s),{before:fresh,after:null});
+ assert.equal(interventionEvidence(create()),null);
+});
+
+test("no sample before action is represented as missing instead of inferred",()=>{
+ const s=create();
+ assert.equal(swap(s),false);
+ assert.equal(interventionEvidence(s),null);
+ pump(s);
+ assert.deepEqual(interventionEvidence(s),{before:null,after:null});
 });

@@ -1,5 +1,5 @@
 import * as T from "three";
-import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound} from "./model.mjs";
+import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,interventionEvidence} from "./model.mjs";
 import {trendData,temperatureY} from "./trend.mjs";
 const $=id=>document.getElementById(id), mount=$("scene");
 let state=create(),round=1,priorRead=0,last=0,loc=null,target=null,face=0,anim=0,logKey="";
@@ -202,6 +202,26 @@ const plotX=x=>27+x*269, plotY=y=>8+y*74;
 const limitY=plotY(temperatureY(limit));
 $("trend-limit").setAttribute("y1",limitY);
 $("trend-limit").setAttribute("y2",limitY);
+const measurementLine=(label,reading)=>reading
+ ? label+" ("+fmt(reading.t,1)+"\u00a0s): probe "+fmt(reading.actual)+"\u00a0°C · panel "+fmt(reading.shown)+"\u00a0°C"
+ : label+": belum ada sampel.";
+function showInterventionEvidence(){
+ const evidence=interventionEvidence(state), box=$("intervention-evidence");
+ if(box.hidden!==!evidence)box.hidden=!evidence;
+ if(!evidence)return;
+ for(const [id,label,reading] of [
+  ["intervention-before","Sebelum",evidence.before],
+  ["intervention-after","Sesudah",evidence.after]
+ ]){
+  const node=$(id),line=measurementLine(label,reading);
+  if(node.textContent!==line)node.textContent=line;
+ }
+}
+function sampleTiming(r){
+ if(r.t<state.changedAt)return " Diambil sebelum tindakan terakhir.";
+ if(r.t===state.changedAt)return " Diukur pada detik yang sama dengan tindakan. Ukur ulang.";
+ return "";
+}
 function updateEvidence(){
  const {start,end,points,probe,action}=trendData(state);
  $("trend").setAttribute("points",points.map(({x,y})=>plotX(x)+","+plotY(y)).join(" "));
@@ -223,19 +243,20 @@ function updateEvidence(){
  $("trend-response").textContent=latest
   ? "Indikasi sebelum: "+fmt(latest.before)+"\u00a0°C · sekarang: "+fmt(indicated(state))+"\u00a0°C."
   : "";
+ showInterventionEvidence();
  const r=state.sample;
  $("probe-pair").textContent=r
   ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur) · selisih "+fmt(Math.abs(r.shown-r.actual))+" °C"
   : "Belum diukur. Datangi HX untuk mendapat bacaan pembanding.";
  $("probe-state").textContent=r ? "Diukur pada "+fmt(r.t,1)+" s simulasi."
-  +(r.t<=state.changedAt?" Diambil sebelum tindakan terakhir.":!probe?" Di luar grafik 20 detik.":"") : "";
+  +(sampleTiming(r)||(!probe?" Di luar grafik 20 detik.":"")) : "";
 }
 function ui(){
  const a=loc?station[loc]:null;
  $("place").textContent=a?a.key:"LORONG OPERASI";
  $("eyebrow").textContent=(a?a.key:"LORONG")+" / SHIFT "+String(round).padStart(2,"0");
  $("tool-title").textContent=a?a.title:"Dekati alat untuk berinteraksi";
- const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Selisih probe dan panel saat diukur: "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C."+(state.sample.t<=state.changedAt?" Sampel sebelum tindakan terakhir.":""):"Butuh bacaan probe pembanding dari HX."};
+ const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Selisih probe dan panel saat diukur: "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C."+sampleTiming(state.sample):"Butuh bacaan probe pembanding dari HX."};
  $("tool-detail").textContent=loc?detail[loc]:"Ketuk area lantai atau tekan tombol jalan.";
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
  const u=$("use");const moving=isMoving();u.textContent=state.closed?"Shift selesai":moving?"Sedang berjalan…":actions[loc]||"Belum dekat alat";u.disabled=!loc||moving||state.closed;
