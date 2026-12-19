@@ -16,6 +16,10 @@ npm run build
 python -m http.server --directory dist 8000
 ```
 
+GitHub Actions runs the Shift 07 model tests and bundles the game with Node.js
+24 in a separate job from the Python checks. This verifies the build, not
+rendering, touch controls, or gameplay in a browser.
+
 Open http://localhost:8000 (a compiled static host is appropriate for mobile).
 Tap the floor or a station label, or use the arrows to move. Labels only
 move the operator. After stopping near a station, tap the model itself, press
