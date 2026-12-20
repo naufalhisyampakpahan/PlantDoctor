@@ -90,12 +90,12 @@ hardware("pump",g=>{
  wheel=new T.Group();wheel.position.set(.6,1.06,.245);g.add(wheel);
  for(let i=0;i<4;i++){const blade=cube(wheel,0,0,0,.45,.06,.075,"#c1a45e");blade.rotation.z=i*Math.PI/4;}
 });
-let lamp;
 hardware("sensor",g=>{
  cube(g,0,.69,-.07,.17,1.38,.22,"#7b9686");
  cube(g,0,1.13,.16,.58,.58,.27,"#566d60");
  const display=cube(g,0,1.20,.306,.38,.23,.028,"#a2b58e");display.material=meterMat.clone();
- lamp=new T.MeshStandardMaterial({color:0xc28d59,emissive:0xce7c3c,emissiveIntensity:.7});
+ // This is a power light, not a diagnostic. A biased transmitter may still be powered.
+ const lamp=new T.MeshStandardMaterial({color:0xc28d59,emissive:0xce7c3c,emissiveIntensity:.7});
  const o=cube(g,0,1.00,.317,.13,.064,.04,"#a88551");o.material=lamp;
 });
 for(const d of Object.values(station)){
@@ -127,7 +127,6 @@ function update(dt){
  shadow.position.x=avatar.position.x;shadow.position.z=avatar.position.z;
  loc=nearby();tick(state,dt);wheel.rotation.z+=dt*(1+state.flow)*1.5;
  probeMat.emissiveIntensity=state.sample?.24:.06;
- lamp.emissive.setHex(Math.abs(state.bias)>.5?0xdf8346:0x94bd76);
  meterMat.emissive.setHex(indicated(state)>limit?0xe3a56f:0x93b969);
 }
 function fit(){
