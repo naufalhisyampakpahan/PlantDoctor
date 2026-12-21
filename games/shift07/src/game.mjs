@@ -153,8 +153,27 @@ function engage(n){
 // Pins are wayfinding. Only the physical model or explicit action control can operate equipment.
 for(const n of Object.keys(station))$("pin-"+n).onclick=()=>walkTo(n);
 const ray=new T.Raycaster(), ground=new T.Plane(new T.Vector3(0,1,0),0);
-graphics.domElement.addEventListener("pointerup",e=>{
- const rect=graphics.domElement.getBoundingClientRect();
+const canvas=graphics.domElement;
+const maxTapDrift=8; // CSS pixels: allow slight hand jitter, not a drag.
+let down=null;
+const isDrag=e=>Math.hypot(e.clientX-down.x,e.clientY-down.y)>maxTapDrift;
+function clearTap(e){if(down?.id===e.pointerId)down=null;}
+window.addEventListener("pointerdown",e=>{
+ if(down&&down.id!==e.pointerId)down=null; // a second contact ends the tap
+},true);
+canvas.addEventListener("pointerdown",e=>{
+ if(e.isPrimary&&e.button===0&&!down)down={id:e.pointerId,x:e.clientX,y:e.clientY};
+});
+canvas.addEventListener("pointermove",e=>{if(down?.id===e.pointerId&&isDrag(e))down=null;});
+for(const type of ["pointercancel","pointerleave","lostpointercapture"])canvas.addEventListener(type,clearTap);
+window.addEventListener("blur",()=>{down=null;});
+canvas.addEventListener("pointerup",e=>{
+ if(down?.id!==e.pointerId)return;
+ const tapped=e.isPrimary&&e.button===0&&!isDrag(e);
+ down=null;
+ if(!tapped)return;
+ const rect=canvas.getBoundingClientRect();
+ if(e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom)return;
  const coords=new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
  ray.setFromCamera(coords,cam);
  const hit=ray.intersectObjects(clickable,false)[0];

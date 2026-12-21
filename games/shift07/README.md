@@ -5,6 +5,10 @@ come from different faults. Walk to the equipment, compare the probe with the
 panel, make a simulated repair, verify the updated readings and hand over.
 Two deterministic cases; no diagnosis multiple choice.
 
+In the 3D view, left-click or tap equipment to interact. Right-clicks, drags,
+and two-finger gestures on the view do not move the operator or use equipment.
+The action button and keyboard controls still work.
+
 ## Run locally
 
 Requires Node.js 20+ and Python 3 for the optional static server:
