@@ -1,4 +1,8 @@
 import unittest
+from decimal import Decimal
+from fractions import Fraction
+from itertools import product
+from math import nextafter
 from plantdoctor.calibration import threshold_sweep
 
 class ThresholdSweepTests(unittest.TestCase):
@@ -42,3 +46,62 @@ class ThresholdSweepTests(unittest.TestCase):
                           mostly_normal["scored_normal_count"]), (0, 1))
         self.assertEqual((mostly_fault["scored_fault_count"],
                           mostly_fault["scored_normal_count"]), (1, 0))
+
+    def test_sweep_matches_direct_count_oracle(self):
+        # Exhaust all nonempty sequences up to four rows: repeated scores,
+        # class imbalance, all-abstaining classes, boundaries and order.
+        options = tuple(product((False, True), (None, 0, .1, .5, .9, 1)))
+        thresholds = [.9, .1, .5, .1, nextafter(.5, 0), nextafter(.5, 1)]
+        for length in range(1, 5):
+            for rows in product(options, repeat=length):
+                # Exercise both the single-threshold and binary-search paths.
+                for candidates in (thresholds, [.5, .5]):
+                    actual = threshold_sweep(iter(rows), iter(candidates))
+                    self.assertEqual([r["threshold"] for r in actual],
+                                     sorted(set(candidates)))
+                    for result in actual:
+                        t = result["threshold"]
+                        fault = [score for label, score in rows if label]
+                        normal = [score for label, score in rows if not label]
+                        f_scored = [score for score in fault if score is not None]
+                        n_scored = [score for score in normal if score is not None]
+                        tp = len([s for s in f_scored if s > t])
+                        fp = len([s for s in n_scored if s > t])
+                        expected = dict(
+                            threshold=t, true_positives=tp, false_positives=fp,
+                            fault_count=len(fault), normal_count=len(normal),
+                            scored_fault_count=len(f_scored),
+                            scored_normal_count=len(n_scored),
+                            recall=tp / len(fault) if fault else None,
+                            false_alarm_rate=fp / len(normal) if normal else None,
+                            coverage=(len(f_scored) + len(n_scored)) / len(rows),
+                        )
+                        self.assertEqual(result, expected)
+
+    def test_mixed_real_types_keep_exact_threshold_ties(self):
+        # Binary float 0.3 is just below the exact rational/decimal 0.3.
+        rows = [(True, .3), (True, Decimal(".3")), (False, Fraction(3, 10)),
+                (False, nextafter(.3, 1)), (False, None)]
+        low, high = threshold_sweep(rows, [.3, Decimal(".3")])
+        self.assertEqual((low["true_positives"], low["false_positives"]), (1, 2))
+        self.assertEqual((high["true_positives"], high["false_positives"]), (0, 1))
+        self.assertEqual(low["coverage"], high["coverage"])
+
+    def test_input_iterables_are_consumed_once(self):
+        class SinglePass:
+            def __init__(self, values):
+                self.values = values
+                self.consumed = False
+
+            def __iter__(self):
+                if self.consumed:
+                    raise AssertionError("iterated twice")
+                self.consumed = True
+                return iter(self.values)
+
+        rows = SinglePass([(True, .5), (False, .5), (False, None)])
+        candidates = SinglePass([.5, .25, .5])
+        low, high = threshold_sweep(rows, candidates)
+        self.assertTrue(rows.consumed and candidates.consumed)
+        self.assertEqual((low["recall"], low["false_alarm_rate"]), (1, .5))
+        self.assertEqual((high["recall"], high["false_alarm_rate"]), (0, 0))

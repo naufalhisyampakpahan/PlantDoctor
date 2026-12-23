@@ -20,3 +20,40 @@ An alarm requires a score strictly greater than the threshold, matching the dete
 Choose a threshold using calibration data and predeclared cost or performance constraints, then evaluate once on independent held-out data. Split by run or operating regime where appropriate to avoid temporal leakage. Report class counts, coverage and uncertainty; this tiny synthetic example is not evidence of industrial performance. The uncertainty-aware benchmark in PR #10 is complementary; integration should follow review. Do not use these thresholds as operational alarms.
 
 Run tests with `python -m unittest discover -s tests -v`.
+
+### Large offline sweeps
+
+For multiple distinct thresholds, the implementation sorts the valid scores
+of each true class once and then uses binary search to count scores strictly
+above each threshold. For N samples and M distinct thresholds this avoids
+scanning all N samples M times. A single distinct threshold uses a direct
+scan instead of sorting. Input iterators are consumed once; no new
+dependencies are required. All rate denominators and equal-score handling
+are unchanged. See the [Python bisection documentation](https://docs.python.org/3/library/bisect.html#bisect.bisect_right).
+
+For a reproducible synthetic timing comparison, run the following in both
+the baseline and optimized checkout with the same Python version. Dataset
+generation is excluded from the timer. Compare the complete outputs as well
+as elapsed time before drawing a performance conclusion.
+
+```python
+from hashlib import sha256
+import json
+from random import Random
+from time import perf_counter
+from plantdoctor.calibration import threshold_sweep
+
+rng = Random(20261224)
+rows = [(bool(rng.getrandbits(1)),
+         None if i % 7 == 0 else rng.randrange(1001) / 1000)
+        for i in range(100_000)]
+thresholds = [(i + 1) / 1001 for i in range(1000)]
+start = perf_counter()
+result = threshold_sweep(iter(rows), iter(thresholds))
+print("seconds:", perf_counter() - start)
+print("output SHA-256:", sha256(json.dumps(result, sort_keys=True).encode()).hexdigest())
+```
+
+Repeat timings rather than treating one run as representative. Runtime
+varies with interpreter, hardware and score distribution; this test measures
+calculation cost, not diagnostic accuracy.
