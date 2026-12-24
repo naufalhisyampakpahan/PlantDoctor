@@ -22,6 +22,8 @@ python -m plantdoctor
 python -m unittest discover -s tests -v
 ```
 
+For source files, build checks and reproducible issue reports, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 The demo uses synthetic water-like measurements, including an artificial cold-outlet sensor bias. It does not contain plant data or trained AI. Expected cases: balanced at 167.2 kW per side and biased at 15% residual. Unit tests check arithmetic and input handling, not real-world diagnostic accuracy.
 
 ## Research roadmap
