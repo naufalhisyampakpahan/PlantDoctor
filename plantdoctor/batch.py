@@ -60,6 +60,10 @@ def analyze_csv(source: TextIO, *, cp_hot: float = 4180,
                     values.append(value)
                 # Store exactly the finite numeric inputs used by the calculation.
                 row["reading"] = dict(zip(COLUMNS, values))
+                # Absolute zero is physically unreachable; colder readings are impossible.
+                for column, value in zip(COLUMNS[2:], values[2:]):
+                    if value <= -273.15:
+                        raise ValueError(f"Temperature at or below absolute zero: {column}")
                 result = diagnose(Reading(*values), cp_hot=cp_hot, cp_cold=cp_cold,
                                   threshold=threshold, min_duty=min_duty)
                 # Fail closed even on versions of core that lack the #9

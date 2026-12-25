@@ -1,5 +1,6 @@
 import io
 import json
+import random
 import subprocess
 import sys
 import tempfile
@@ -7,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from plantdoctor.batch import COLUMNS, analyze_csv
+from plantdoctor.core import Reading, diagnose
 
 HEADER = ",".join(COLUMNS) + "\n"
 BALANCED = "2,2,80,60,20,40\n"
@@ -39,6 +41,33 @@ class BatchTests(unittest.TestCase):
             self.assertNotIn("relative_residual", row)
             self.assertIn("error", row)
         json.dumps(report, allow_nan=False)
+
+
+    def test_absolute_zero_all_temperature_columns(self):
+        rows = []
+        for index in range(2, 6):
+            for invalid in (-273.15, -300):
+                values = [2, 2, 80, 60, 20, 40]
+                values[index] = invalid
+                rows.append(",".join(map(str, values)) + "\n")
+        report = self.analyze("".join(rows) + BALANCED)
+        self.assertEqual(report["counts"]["invalid_data"], 8)
+        self.assertEqual(report["counts"]["consistent"], 1)
+        for i, row in enumerate(report["rows"][:8]):
+            self.assertIn(COLUMNS[2 + i // 2], row["error"])
+            self.assertIn("absolute zero", row["error"])
+            self.assertIn("reading", row)
+            self.assertNotIn("relative_residual", row)
+        self.assertNotEqual(self.analyze("2,2,-273.149,-270,-260,-250\n")["rows"][0]["status"], "invalid_data")
+
+    def test_seeded_rows_match_core(self):
+        rng = random.Random(20261226)
+        cases = [[round(rng.uniform(.1, 5), 4), round(rng.uniform(.1, 5), 4),
+                  *[round(rng.uniform(5, 120), 4) for _ in range(4)]] for _ in range(200)]
+        body = "".join(",".join(map(str, row)) + "\n" for row in cases)
+        for row, values in zip(self.analyze(body)["rows"], cases):
+            actual = {key: row[key] for key in diagnose(Reading(*values))}
+            self.assertEqual(actual, diagnose(Reading(*values)))
 
     def test_header_validation(self):
         for header in ("", ",".join(COLUMNS[:-1]), ",".join(COLUMNS[:-1] + (COLUMNS[0],)),

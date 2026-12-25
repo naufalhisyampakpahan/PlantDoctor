@@ -55,7 +55,9 @@ and carries the optional sample ID unchanged; no data leave the local command.
 The supplied synthetic file should give one `consistent`, one `imbalance`,
 and one `out_of_scope` reading. Invalid individual records stay in the report
 as `invalid_data`, with an error rather than fabricated duties; every nonempty
-CSV record is counted. The exit status is 0 for a structurally valid file with
+CSV record is counted. Temperature readings at or below −273.15 °C are
+rejected as physically impossible; other temperatures are not automatically
+validated for the fluid, its phase, or the sensor range. The exit status is 0 for a structurally valid file with
 no invalid records, 1 if any record is invalid, and 2 for a file/configuration
 error (no JSON report). Neither an exit status of zero nor a consistent balance
 establishes safe operation. Blank lines are ignored. This is an in-memory
