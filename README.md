@@ -24,6 +24,41 @@ python -m unittest discover -s tests -v
 
 The demo uses synthetic water-like measurements, including an artificial cold-outlet sensor bias. It does not contain plant data or trained AI. Expected cases: balanced at 167.2 kW per side and biased at 15% residual. Unit tests check arithmetic and input handling, not real-world diagnostic accuracy.
 
+## Screen a small CSV export
+
+The original demo uses built-in synthetic readings. To screen your own small
+export without uploading it, run:
+
+```sh
+python -m plantdoctor.batch examples/hx_readings.csv > report.json
+```
+
+Use a comma-separated UTF-8 file (an Excel UTF-8 BOM is supported) with exactly
+these headers, in any order:
+
+```csv
+hot_flow_kg_s,cold_flow_kg_s,hot_in_c,hot_out_c,cold_in_c,cold_out_c
+2,2,80,60,20,40
+```
+
+Flow is kg/s, temperatures °C, and the decimal separator is a period. Convert
+other units before import; the script cannot detect incorrectly labeled units.
+All readings use one pair of constant heat capacities; override defaults with
+`--cp-hot` / `--cp-cold` in J/(kg K), `--threshold` as a fraction (not a
+percent), and `--min-duty` in watts. The JSON records these settings, per-status
+counts, and each result with the physical CSV line where the record ends.
+
+The supplied synthetic file should give one `consistent`, one `imbalance`,
+and one `out_of_scope` reading. Invalid individual records stay in the report
+as `invalid_data`, with an error rather than fabricated duties; every nonempty
+CSV record is counted. The exit status is 0 for a structurally valid file with
+no invalid records, 1 if any record is invalid, and 2 for a file/configuration
+error (no JSON report). Neither an exit status of zero nor a consistent balance
+establishes safe operation. Blank lines are ignored. This is an in-memory
+report for small exports, not a streaming historian or calibrated alarm.
+Data remain on the machine running the command. Avoid supplying private plant
+data in bug reports.
+
 ## Research roadmap
 - [x] Initial deterministic energy-balance residual and synthetic example
 - [ ] Measurement uncertainty propagation and threshold calibration
