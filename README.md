@@ -34,7 +34,8 @@ python -m plantdoctor.batch examples/hx_readings.csv > report.json
 ```
 
 Use a comma-separated UTF-8 file (an Excel UTF-8 BOM is supported) with exactly
-these headers, in any order:
+these six measurement headers, in any order; optionally include a unique
+column named `sample_id` for opaque labels (e.g. a timestamp or sample code):
 
 ```csv
 hot_flow_kg_s,cold_flow_kg_s,hot_in_c,hot_out_c,cold_in_c,cold_out_c
@@ -43,10 +44,13 @@ hot_flow_kg_s,cold_flow_kg_s,hot_in_c,hot_out_c,cold_in_c,cold_out_c
 
 Flow is kg/s, temperatures °C, and the decimal separator is a period. Convert
 other units before import; the script cannot detect incorrectly labeled units.
-All readings use one pair of constant heat capacities; override defaults with
+Use decimal or scientific notation; comma decimals and digit separators
+are not accepted. All readings use one pair of constant heat capacities; override defaults with
 `--cp-hot` / `--cp-cold` in J/(kg K), `--threshold` as a fraction (not a
 percent), and `--min-duty` in watts. The JSON records these settings, per-status
 counts, and each result with the physical CSV line where the record ends.
+For fully numeric rows the report also records the finite measurements used,
+and carries the optional sample ID unchanged; no data leave the local command.
 
 The supplied synthetic file should give one `consistent`, one `imbalance`,
 and one `out_of_scope` reading. Invalid individual records stay in the report

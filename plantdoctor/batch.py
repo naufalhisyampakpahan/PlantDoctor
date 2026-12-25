@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import re
 import sys
 from math import isfinite
 from pathlib import Path
@@ -13,6 +14,7 @@ COLUMNS = (
     "hot_flow_kg_s", "cold_flow_kg_s",
     "hot_in_c", "hot_out_c", "cold_in_c", "cold_out_c",
 )
+NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 STATUSES = ("consistent", "imbalance", "out_of_scope", "invalid_data")
 
 
@@ -27,9 +29,11 @@ def analyze_csv(source: TextIO, *, cp_hot: float = 4180,
     reader = csv.reader(source, strict=True)
     try:
         header = next(reader, None)
-        if header is None or len(header) != len(set(header)) or set(header) != set(COLUMNS):
-            raise ValueError("Expected exactly these unique CSV columns: " + ", ".join(COLUMNS))
+        if (header is None or len(header) != len(set(header))
+                or set(header) not in (set(COLUMNS), set(COLUMNS) | {"sample_id"})):
+            raise ValueError("Expected these unique CSV columns (optional sample_id): " + ", ".join(COLUMNS))
         indexes = [header.index(column) for column in COLUMNS]
+        label_index = header.index("sample_id") if "sample_id" in header else None
         rows = []
         counts = dict.fromkeys(STATUSES, 0)
         for fields in reader:
@@ -39,6 +43,9 @@ def analyze_csv(source: TextIO, *, cp_hot: float = 4180,
             try:
                 if len(fields) != len(header):
                     raise ValueError("Incorrect number of fields")
+                if label_index is not None:
+                    # IDs are opaque metadata, not variables in the model.
+                    row["sample_id"] = fields[label_index]
                 values = []
                 for column, index in zip(COLUMNS, indexes):
                     text = fields[index].strip()
@@ -48,7 +55,11 @@ def analyze_csv(source: TextIO, *, cp_hot: float = 4180,
                         raise ValueError(f"Missing or nonnumeric value: {column}") from None
                     if not isfinite(value):
                         raise ValueError(f"Non-finite value: {column}")
+                    if NUMBER.fullmatch(text) is None:
+                        raise ValueError(f"Expected a decimal number: {column}")
                     values.append(value)
+                # Store exactly the finite numeric inputs used by the calculation.
+                row["reading"] = dict(zip(COLUMNS, values))
                 result = diagnose(Reading(*values), cp_hot=cp_hot, cp_cold=cp_cold,
                                   threshold=threshold, min_duty=min_duty)
                 # Fail closed even on versions of core that lack the #9

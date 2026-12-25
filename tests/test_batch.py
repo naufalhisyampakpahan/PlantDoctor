@@ -46,6 +46,23 @@ class BatchTests(unittest.TestCase):
             with self.subTest(header=header), self.assertRaises(ValueError):
                 analyze_csv(io.StringIO(header + "\n" + BALANCED))
 
+    def test_opaque_sample_id_and_input_audit(self):
+        report = analyze_csv(io.StringIO("sample_id," + HEADER +
+            '"lot, A",2,2,80,60,20,40\n"sample B",0,2,80,60,20,40\n'))
+        good, bad = report["rows"]
+        self.assertEqual(good["sample_id"], "lot, A")
+        self.assertEqual(good["reading"], dict(zip(COLUMNS, [2, 2, 80, 60, 20, 40])))
+        self.assertEqual(good["status"], "consistent")
+        self.assertEqual(bad["sample_id"], "sample B")
+        self.assertEqual(bad["reading"]["hot_flow_kg_s"], 0)
+        self.assertEqual(bad["status"], "invalid_data")
+
+    def test_number_formats(self):
+        report = self.analyze("2e0,+2.0,8E1,60.,20,.4e2\n2,2,8_0,60,20,40\n"
+                              '2,2,"80,0",60,20,40\n')
+        self.assertEqual(report["counts"]["consistent"], 1)
+        self.assertEqual(report["counts"]["invalid_data"], 2)
+
     def test_malformed_csv_is_file_error(self):
         with self.assertRaisesRegex(ValueError, "Malformed CSV"):
             self.analyze(BALANCED + '"2,2,80,60,20,40')
@@ -84,6 +101,13 @@ class BatchCliTests(unittest.TestCase):
         result = self.run_cli((HEADER + "2,2,80,60,20,inf\n" + BALANCED).encode())
         self.assertEqual(result.returncode, 1)
         self.assertEqual(json.loads(result.stdout)["counts"]["invalid_data"], 1)
+
+    def test_invalid_global_config_no_partial_report(self):
+        for args in (("--threshold", "nan"), ("--cp-hot", "0"), ("--min-duty", "-1"),
+                     ("--thresh", "0.1")):
+            result = self.run_cli((HEADER + BALANCED).encode(), *args)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertEqual(result.stdout, "")
 
     def test_file_error_no_partial_report(self):
         for data in ((HEADER + BALANCED + '"2').encode(), b"\xff"):
