@@ -7,8 +7,8 @@
 <div class="station-note" id="place">PANEL KONTROL</div><div class="ribbon" id="alarm">SUHU OUTLET TINGGI</div>
 <div class="labels" id="labels" aria-label="Tujuan jalan di ruang mesin"><button id="pin-panel" type="button" aria-label="Jalan ke Panel kontrol">PANEL</button><button id="pin-hx" type="button" aria-label="Jalan ke HX">HX / PROBE</button><button id="pin-pump" type="button" aria-label="Jalan ke Pompa pendingin">POMPA</button><button id="pin-sensor" type="button" aria-label="Jalan ke Pemancar outlet">PEMANCAR</button></div>
 </div>
-<nav class="move" aria-label="Bergerak"><button id="left" type="button" aria-label="Jalan kiri">◀</button><span>Ketuk lantai atau label untuk jalan<br><small>PC: A / D untuk jalan, E untuk pakai alat</small></span><button id="right" type="button" aria-label="Jalan kanan">▶</button></nav>
-<div class="columns"><section class="action-panel"><div class="kicker" id="eyebrow">PANEL KONTROL</div><h2 id="tool-title">Lihat gejala dulu</h2><p id="tool-detail"></p><div class="actions"><button id="use" type="button" class="primary"></button></div><p id="message" role="status"></p></section>
+<nav class="move" aria-label="Bergerak"><button id="left" type="button" aria-label="Jalan kiri">◀</button><span>Ketuk lantai atau label untuk jalan<br><small>PC: A / D jalan, E pakai alat, Q catat debit di pompa</small></span><button id="right" type="button" aria-label="Jalan kanan">▶</button></nav>
+<div class="columns"><section class="action-panel"><div class="kicker" id="eyebrow">PANEL KONTROL</div><h2 id="tool-title">Lihat gejala dulu</h2><p id="tool-detail"></p><div class="actions"><button id="use" type="button" class="primary"></button><button id="flow-read" type="button" hidden>Catat flowmeter (Q)</button></div><p id="message" role="status"></p></section>
 <section class="chart-panel" aria-label="Bacaan outlet">
 <div class="kicker">INDIKASI PANEL · °C</div>
 <div class="readout" id="temp">--</div>
@@ -36,6 +36,11 @@
 <strong>Probe HX terakhir</strong>
 <p id="probe-pair">Belum diukur. Datangi HX untuk mendapat bacaan pembanding.</p>
 <small id="probe-state"></small>
+</div>
+<div class="evidence">
+<strong>Flowmeter pompa terakhir</strong>
+<p id="flow-pair">Belum diukur. Datangi flowmeter biru pada pompa.</p>
+<small id="flow-state"></small>
 </div>
 </section></div>
 <section class="notes"><strong>Log shift</strong><ol id="log"><li>Belum ada tindakan.</li></ol></section>

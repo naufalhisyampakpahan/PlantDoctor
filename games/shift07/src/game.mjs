@@ -1,5 +1,5 @@
 import * as T from "three";
-import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,interventionEvidence} from "./model.mjs";
+import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,interventionEvidence,measureFlow,flowSampleStatus} from "./model.mjs";
 import {trendData,temperatureY} from "./trend.mjs";
 const $=id=>document.getElementById(id), mount=$("scene");
 let state=create(),round=1,priorRead=0,last=0,loc=null,target=null,face=0,anim=0,logKey="";
@@ -84,12 +84,18 @@ hardware("hx",g=>{
  cylinder(g,.27,1.28,.31,.052,.25,"#b2c2b6","y");
 });
 let wheel;
+const flowMeterMeshes=[];
 hardware("pump",g=>{
  cube(g,0,.09,0,1.76,.18,1.03,"#707963");cylinder(g,-.24,.53,0,.33,.92,"#577b71");cylinder(g,.12,.54,0,.39,.18,"#839a8e");
  cube(g,.59,.68,-.02,.32,.98,.29,"#7d8668");cube(g,.59,1.20,.16,.29,.12,.075,"#dbb578");
  wheel=new T.Group();wheel.position.set(.6,1.06,.245);g.add(wheel);
  for(let i=0;i<4;i++){const blade=cube(wheel,0,0,0,.45,.06,.075,"#c1a45e");blade.rotation.z=i*Math.PI/4;}
+ // Separate blue local instrument on the pump, not the pump switch.
+ flowMeterMeshes.push(cube(g,-.62,.96,.21,.39,.37,.20,"#397e9e"));
+ flowMeterMeshes.push(cube(g,-.62,.99,.32,.30,.19,.025,"#c6e4e8"));
+ flowMeterMeshes.push(cube(g,-.62,.82,.32,.11,.055,.025,"#7cc6d8"));
 });
+for(const part of flowMeterMeshes)part.userData.action="flow-read";
 hardware("sensor",g=>{
  cube(g,0,.69,-.07,.17,1.38,.22,"#7b9686");
  cube(g,0,1.13,.16,.58,.58,.27,"#566d60");
@@ -177,7 +183,13 @@ canvas.addEventListener("pointerup",e=>{
  const coords=new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
  ray.setFromCamera(coords,cam);
  const hit=ray.intersectObjects(clickable,false)[0];
- if(hit){engage(hit.object.userData.station);return;}
+ if(hit){
+  const n=hit.object.userData.station;
+  if(hit.object.userData.action==="flow-read"){
+   if(loc===n&&!isMoving())readFlow();else walkTo(n);
+  }else engage(n);
+  return;
+ }
  const p=new T.Vector3();if(ray.ray.intersectPlane(ground,p))target=new T.Vector3(T.MathUtils.clamp(p.x,-4.84,4.72),0,T.MathUtils.clamp(p.z,.64,2.72));
 });
 function nudge(dir){target=new T.Vector3(T.MathUtils.clamp(avatar.position.x+dir*1.04,-4.84,4.72),0,.80);}
@@ -187,12 +199,21 @@ for(const [id,dir] of [["left",-1],["right",1]]){
  b.addEventListener("click",e=>{if(e.detail===0)nudge(dir);});
 }
 const keyMap={ArrowLeft:"left",ArrowRight:"right",a:"left",d:"right"};
-addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();if(!e.repeat)keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();});
+addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();if(!e.repeat)keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();else if(e.key.toLowerCase()==="q"&&!e.repeat)readFlow();});
 addEventListener("keyup",e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=false;target=null;}});
 function stopWalking(){keys.left=keys.right=false;target=null;}
 addEventListener("blur",stopWalking);
 const fmt=(x,n=1)=>x.toLocaleString("id-ID",{minimumFractionDigits:n,maximumFractionDigits:n});
 const say=s=>$("message").textContent=s;
+const flowModeLabel=mode=>({restricted:"terhambat",normal:"normal",boost:"uji"})[mode];
+function readFlow(){
+ if(loc!=="pump"||isMoving()||state.closed)return;
+ const r=measureFlow(state);if(!r)return;
+ const line="Flowmeter "+fmt(r.kgPerS,2)+" kg/s · mode "+flowModeLabel(r.mode);
+ state.log.push(line+" pada "+fmt(r.t,1)+" s.");
+ say(line+". Catatan disimpan untuk panel.");
+ ui();
+}
 function use(){
  if(!loc||isMoving()||state.closed)return;
  if(loc==="hx"){
@@ -266,6 +287,12 @@ function updateEvidence(){
  $("probe-pair").textContent=r
   ? "Probe "+fmt(r.actual)+" °C · panel "+fmt(r.shown)+" °C (saat diukur) · selisih "+fmt(Math.abs(r.shown-r.actual))+" °C"
   : "Belum diukur. Datangi HX untuk mendapat bacaan pembanding.";
+ const f=state.flowSample;
+ $("flow-pair").textContent=f
+  ? fmt(f.kgPerS,2)+" kg/s · mode "+flowModeLabel(f.mode)+" (saat diukur)"
+  : "Belum diukur. Datangi flowmeter biru pada pompa.";
+ $("flow-state").textContent=f?"Diukur pada "+fmt(f.t,1)+" s simulasi."+(
+  flowSampleStatus(state)==="historical"?" Diambil sebelum perubahan pompa terakhir.":" Bukan bacaan langsung."):"";
  $("probe-state").textContent=r ? "Diukur pada "+fmt(r.t,1)+" s simulasi."
   +(sampleTiming(r)||(!probe?" Di luar grafik 20 detik.":"")) : "";
 }
@@ -274,10 +301,11 @@ function ui(){
  $("place").textContent=a?a.key:"LORONG OPERASI";
  $("eyebrow").textContent=(a?a.key:"LORONG")+" / SHIFT "+String(round).padStart(2,"0");
  $("tool-title").textContent=a?a.title:"Dekati alat untuk berinteraksi";
- const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+(state.mode==="restricted"?"terhambat":state.mode==="boost"?"uji":"normal")+".",sensor:state.sample?"Selisih probe dan panel saat diukur: "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C."+sampleTiming(state.sample):"Butuh bacaan probe pembanding dari HX."};
+ const detail={panel:"Target latihan: suhu outlet stabil ≤ "+fmt(limit)+" °C, aliran mendekati 2,00 kg/s pada mode normal, dan probe baru cocok.",hx:"Tekan alat kuning untuk membandingkan suhu probe dengan angka panel.",pump:"Aliran dingin "+fmt(state.flow,2)+" kg/s · mode "+flowModeLabel(state.mode)+". Ketuk flowmeter biru untuk mencatatnya.",sensor:state.sample?"Selisih probe dan panel saat diukur: "+fmt(Math.abs(state.sample.shown-state.sample.actual))+" °C."+sampleTiming(state.sample):"Butuh bacaan probe pembanding dari HX."};
  $("tool-detail").textContent=loc?detail[loc]:"Ketuk area lantai atau tekan tombol jalan.";
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
  const u=$("use");const moving=isMoving();u.textContent=state.closed?"Shift selesai":moving?"Sedang berjalan…":actions[loc]||"Belum dekat alat";u.disabled=!loc||moving||state.closed;
+ const flowRead=$("flow-read");flowRead.hidden=loc!=="pump";flowRead.disabled=moving||state.closed||loc!=="pump";
  $("temp").textContent=fmt(indicated(state))+" °C";
  const ok=indicated(state)<=limit;$("alarm").textContent=state.closed?"SHIFT SELESAI":ok?"OUTLET DALAM BATAS":"SUHU OUTLET TINGGI";$("alarm").classList.toggle("ok",ok);
  updateEvidence();
@@ -286,6 +314,7 @@ function ui(){
  const k=logs.join("|");if(k!==logKey){logKey=k;$("log").replaceChildren(...(logs.length?logs:["Belum ada tindakan."]).map(s=>{const l=document.createElement("li");l.textContent=s;return l;}));}
 }
 $("use").onclick=use;
+$("flow-read").onclick=readFlow;
 $("new").onclick=()=>{round++;state=create(round%2?"flow":"sensor");avatar.position.set(-4.2,0,.85);stopWalking();logKey=".";say("Shift berikutnya. Gejalanya bisa sama, penyebabnya belum tentu.");loc=nearby();ui();};
 $("new").disabled=false;
 $("game").hidden=false;$("startup").hidden=true;

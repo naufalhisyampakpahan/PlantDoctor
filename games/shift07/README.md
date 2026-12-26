@@ -60,3 +60,31 @@ starts a new comparison, and a new shift clears it. This record does not
 waive the separate stable-flow and fresh-sample rules for handover.
 
 Probe menampilkan suhu lokal dan indikasi panel pada waktu yang sama, beserta selisihnya. Bacaan sebelum tindakan terakhir tetap terlihat, tetapi ditandai sebagai sampel lama. Penolakan serah terima tidak menunjuk alat yang rusak; bandingkan bukti di ruang mesin sebelum bertindak.
+
+The blue flowmeter on the pump records a local cold-side mass-flow sample
+(kg/s), with pump mode and simulator timestamp. Walk to the pump, stop, and
+tap that instrument, press Q, or use the separate **Catat flowmeter** button.
+This does not change pump mode or advance the simulation. The dashboard keeps
+the most recent reading, distinguishes it from live data, and marks it
+historical after a pump adjustment, even if the two events share a timestamp.
+Changing the transmitter does not invalidate a flow measurement. The optional
+record supplements, but does not replace, the HX probe and normal-flow
+handover conditions; a new round clears it.
+
+### Optional browser smoke test
+
+The model tests run without a graphical browser. To independently exercise
+both rounds with actual pointer and touch input against the built static page,
+install Python Playwright in a development environment, and run:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+npm run build
+python tests/browser_flowmeter.py
+```
+
+The smoke test requires OpenSSL to generate a temporary certificate for a
+private loopback HTTPS server. An existing Chromium executable can be passed
+with `--chrome`; optional `--screenshots` saves end-of-round screenshots.
+Touch emulation is not a physical Android device test.

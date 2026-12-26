@@ -1,5 +1,5 @@
 import {test} from "node:test";import assert from "node:assert/strict";
-import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,equilibrium,interventionEvidence} from "./model.mjs";
+import {create,measure,pump,swap,tick,indicated,limit,handoverStatus,closeRound,equilibrium,interventionEvidence,measureFlow,flowSampleStatus} from "./model.mjs";
 import {trendData,WINDOW_SECONDS,TEMP_MIN,TEMP_MAX} from "./trend.mjs";
 function wait(s,seconds=15){for(let i=0;i<seconds*20;i++)tick(s,.05);}
 test("same starting indication, different true temperature",()=>{
@@ -154,4 +154,31 @@ test("no sample before action is represented as missing instead of inferred",()=
  assert.equal(interventionEvidence(s),null);
  pump(s);
  assert.deepEqual(interventionEvidence(s),{before:null,after:null});
+});
+
+test("local flow measurements distinguish identical dashboard starts",()=>{
+ const a=create("flow"),b=create("sensor");
+ assert.equal(flowSampleStatus(a),"missing");
+ assert.equal(indicated(a),indicated(b));
+ const aFlow=measureFlow(a),bFlow=measureFlow(b);
+ assert.equal(aFlow.kgPerS,.94);assert.equal(bFlow.kgPerS,2);
+ assert.equal(aFlow.mode,"restricted");assert.equal(bFlow.mode,"normal");
+ assert.equal(aFlow.t,0);assert.equal(a.lastAction,null);assert.equal(a.changedAt,-1);
+ assert.equal(flowSampleStatus(a),"recorded");
+});
+test("flow snapshot stays historical after pump change, even at the same time",()=>{
+ const s=create();const recorded=measureFlow(s);
+ pump(s);assert.equal(s.t,recorded.t);assert.equal(flowSampleStatus(s),"historical");
+ wait(s,5);assert.equal(s.flowSample,recorded);
+ assert.equal(recorded.kgPerS,.94);assert(s.flow>1.9);
+ const fresh=measureFlow(s);assert.notEqual(fresh,recorded);
+ assert.equal(fresh.kgPerS,s.flow);assert.equal(flowSampleStatus(s),"recorded");
+ assert.equal(fresh.mode,"normal");
+});
+test("a transmitter change does not invalidate independent flow evidence",()=>{
+ const s=create("sensor");measure(s);const f=measureFlow(s);assert(swap(s));
+ assert.equal(flowSampleStatus(s),"recorded");assert.equal(s.flowSample,f);
+ wait(s,3);measure(s);assert(closeRound(s));
+ assert.equal(measureFlow(s),null);assert.equal(s.flowSample,f);
+ assert.equal(flowSampleStatus(create()),"missing");
 });

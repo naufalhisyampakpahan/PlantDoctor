@@ -11,7 +11,7 @@ export function create(fault="flow"){
  if(fault!=="flow"&&fault!=="sensor")throw new RangeError("Unknown case");
  const mode=fault==="flow"?"restricted":"normal",flow=flowModes[mode],actual=equilibrium(flow).hot;
  return {fault,t:0,mode,flow,actual,bias:fault==="sensor"?equilibrium(.94).hot-actual:0,
-   sample:null,lastAction:null,changedAt:-1,closed:false,stable:0,stableSince:null,history:[],log:[]};
+   sample:null,flowSample:null,flowRevision:0,lastAction:null,changedAt:-1,closed:false,stable:0,stableSince:null,history:[],log:[]};
 }
 export const indicated=s=>s.actual+s.bias;
 export const limit=LIMIT;
@@ -19,6 +19,15 @@ const flowReady=s=>Math.abs(s.flow-flowModes.normal)<=FLOW_TOLERANCE;
 const tempReady=s=>s.actual<=LIMIT&&indicated(s)<=LIMIT;
 const sensorsAgree=s=>Math.abs(s.bias)<=.5;
 export function measure(s){return s.sample={t:s.t,actual:s.actual,shown:indicated(s)}}
+// A local flowmeter records one observation, never a live dashboard feed.
+export function measureFlow(s){
+ if(s.closed)return null;
+ return s.flowSample={t:s.t,kgPerS:s.flow,mode:s.mode,revision:s.flowRevision};
+}
+export function flowSampleStatus(s){
+ if(!s.flowSample)return "missing";
+ return s.flowSample.revision===s.flowRevision?"recorded":"historical";
+}
 function resetStability(s){s.stable=0;s.stableSince=null;}
 // Snapshot an independent sample only if there was no intervening action.
 export function interventionEvidence(s){
@@ -35,6 +44,7 @@ function recordAction(s,label){
 export function pump(s){
  if(s.closed)return;
  s.mode=s.mode==="restricted"?"normal":s.mode==="normal"?"boost":"normal";
+ s.flowRevision++;
  const label=s.mode==="boost"?"Pompa ke mode uji":"Pompa ke mode normal";
  recordAction(s,label);s.log.push(label+".");
 }
