@@ -62,3 +62,20 @@ class BalanceTests(unittest.TestCase):
                           cp_hot=100, cp_cold=100, threshold=.25)
         self.assertEqual(result['relative_residual'], .25)
         self.assertEqual(result['status'], 'consistent')
+
+    def test_reversed_underflow_preserves_abstention(self):
+        # Positive subnormal flow and reversed temperature difference can
+        # produce a signed zero. The physical direction must still abstain.
+        cases = (
+            (Reading(5e-324, 2, 0, 5e-324, 20, 40), 'hot_duty_w'),
+            (Reading(2, 5e-324, 80, 60, 5e-324, 0), 'cold_duty_w'),
+        )
+        from math import copysign
+        for inputs, side in cases:
+            with self.subTest(side=side):
+                result = diagnose(inputs)
+                self.assertEqual(result['status'], 'out_of_scope')
+                self.assertIsNone(result['relative_residual'])
+                self.assertEqual(result['hypotheses'], [])
+                self.assertEqual(result[side], 0)
+                self.assertEqual(copysign(1, result[side]), -1)

@@ -26,7 +26,9 @@ def diagnose(r: Reading, cp_hot: float = 4180, cp_cold: float = 4180,
     cold = r.cold_flow * cp_cold * (r.cold_out - r.cold_in)
     if not isfinite(hot) or not isfinite(cold):
         raise ValueError('Derived heat duties must be finite')
-    if hot < 0 or cold < 0 or max(hot, cold) < min_duty:
+    # Positive flow and cp make the temperature differences the authoritative
+    # duty direction, even when a very small negative product rounds to -0.0.
+    if r.hot_in < r.hot_out or r.cold_out < r.cold_in or max(hot, cold) < min_duty:
         return {'status': 'out_of_scope', 'hot_duty_w': hot, 'cold_duty_w': cold,
                 'relative_residual': None, 'hypotheses': []}
     residual = (hot - cold) / max(hot, cold)
