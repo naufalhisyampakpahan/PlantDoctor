@@ -92,6 +92,23 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(report["counts"]["consistent"], 1)
         self.assertEqual(report["counts"]["invalid_data"], 2)
 
+    def test_nonzero_decimal_underflow_is_invalid_not_rounded_zero(self):
+        report = self.analyze("2,2,0,1e-400,20,40\n"
+                              "2,2,80,60,1e-400,0\n"
+                              "1e-400,2,80,60,20,40\n"
+                              "2,2,0e-400,-0.0E+99,20,40\n"
+                              "2,2,80,60,0,5e-324\n")
+        self.assertEqual(report["counts"]["invalid_data"], 3)
+        for row, field in zip(report["rows"], ("hot_out_c", "cold_in_c", "hot_flow_kg_s")):
+            self.assertEqual(row["status"], "invalid_data")
+            self.assertIn("underflows to zero", row["error"])
+            self.assertIn(field, row["error"])
+            self.assertNotIn("reading", row)
+            self.assertNotIn("hot_duty_w", row)
+        self.assertEqual(report["rows"][3]["status"], "imbalance")
+        self.assertNotEqual(report["rows"][4]["status"], "invalid_data")
+        self.assertGreater(report["rows"][4]["reading"]["cold_out_c"], 0)
+
     def test_malformed_csv_is_file_error(self):
         with self.assertRaisesRegex(ValueError, "Malformed CSV"):
             self.analyze(BALANCED + '"2,2,80,60,20,40')
@@ -130,6 +147,15 @@ class BatchCliTests(unittest.TestCase):
         result = self.run_cli((HEADER + "2,2,80,60,20,inf\n" + BALANCED).encode())
         self.assertEqual(result.returncode, 1)
         self.assertEqual(json.loads(result.stdout)["counts"]["invalid_data"], 1)
+
+    def test_csv_decimal_underflow_exit_and_audit(self):
+        result = self.run_cli((HEADER + "2,2,0,1e-400,20,40\n" + BALANCED).encode())
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["counts"]["invalid_data"], 1)
+        self.assertEqual(report["counts"]["consistent"], 1)
+        self.assertIn("hot_out_c", report["rows"][0]["error"])
+        self.assertNotIn("relative_residual", report["rows"][0])
 
     def test_invalid_global_config_no_partial_report(self):
         for args in (("--threshold", "nan"), ("--cp-hot", "0"), ("--min-duty", "-1"),

@@ -57,6 +57,13 @@ def analyze_csv(source: TextIO, *, cp_hot: float = 4180,
                         raise ValueError(f"Non-finite value: {column}")
                     if NUMBER.fullmatch(text) is None:
                         raise ValueError(f"Expected a decimal number: {column}")
+                    # A finite nonzero decimal can round all the way to zero.
+                    # Preserve the distinction: fabricated zero can hide a
+                    # reversed temperature direction or alter the reported duty.
+                    if value == 0.0:
+                        significand = text.lower().partition("e")[0]
+                        if any(digit in "123456789" for digit in significand):
+                            raise ValueError(f"Nonzero value underflows to zero: {column}")
                     values.append(value)
                 # Store exactly the finite numeric inputs used by the calculation.
                 row["reading"] = dict(zip(COLUMNS, values))

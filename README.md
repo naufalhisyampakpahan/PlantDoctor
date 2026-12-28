@@ -45,7 +45,9 @@ hot_flow_kg_s,cold_flow_kg_s,hot_in_c,hot_out_c,cold_in_c,cold_out_c
 Flow is kg/s, temperatures °C, and the decimal separator is a period. Convert
 other units before import; the script cannot detect incorrectly labeled units.
 Use decimal or scientific notation; comma decimals and digit separators
-are not accepted. All readings use one pair of constant heat capacities; override defaults with
+are not accepted. A nonzero decimal too small to represent as a nonzero
+floating-point value is rejected instead of silently becoming zero. All readings
+use one pair of constant heat capacities; override defaults with
 `--cp-hot` / `--cp-cold` in J/(kg K), `--threshold` as a fraction (not a
 percent), and `--min-duty` in watts. The JSON records these settings, per-status
 counts, and each result with the physical CSV line where the record ends.
