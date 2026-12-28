@@ -1,0 +1,4 @@
+hot_flow_kg_s,cold_flow_kg_s,hot_in_c,hot_out_c,cold_in_c,cold_out_c
+2,2,80,60,20,40
+2,2,80,60,20,37
+2,2,80,80,20,20
