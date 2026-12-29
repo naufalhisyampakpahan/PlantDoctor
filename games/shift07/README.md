@@ -88,3 +88,7 @@ The smoke test requires OpenSSL to generate a temporary certificate for a
 private loopback HTTPS server. An existing Chromium executable can be passed
 with `--chrome`; optional `--screenshots` saves end-of-round screenshots.
 Touch emulation is not a physical Android device test.
+
+### Local control panel
+
+The live indicated temperature, trend and consolidated instrument evidence are readable only when the operator is stationary at the control panel. Walking to the HX, pump or transmitter hides the panel readouts; the simulated process and its twenty-second history continue to run. Local measurements and the shift log remain available in the field, and returning to the panel reveals the latest indication, trend and recorded evidence. Use the panel pin or the return button to physically walk back; neither performs a handover. After a successful handover, the process and trend freeze; the operator may still walk back to review the final record. This is an interaction constraint for the teaching game, not an assertion about industrial control-room design.

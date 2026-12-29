@@ -9,7 +9,14 @@
 </div>
 <nav class="move" aria-label="Bergerak"><button id="left" type="button" aria-label="Jalan kiri">◀</button><span>Ketuk lantai atau label untuk jalan<br><small>PC: A / D jalan, E pakai alat, Q catat debit di pompa</small></span><button id="right" type="button" aria-label="Jalan kanan">▶</button></nav>
 <div class="columns"><section class="action-panel"><div class="kicker" id="eyebrow">PANEL KONTROL</div><h2 id="tool-title">Lihat gejala dulu</h2><p id="tool-detail"></p><div class="actions"><button id="use" type="button" class="primary"></button><button id="flow-read" type="button" hidden>Catat flowmeter (Q)</button></div><p id="message" role="status"></p></section>
-<section class="chart-panel" aria-label="Bacaan outlet">
+<section class="chart-panel" aria-label="Panel kontrol">
+<div id="panel-away" hidden>
+<div class="kicker">PANEL KONTROL / LOKAL</div>
+<h2>Di luar panel kontrol</h2>
+<p id="panel-away-detail">Simulasi dan tren tetap berjalan. Kembali ke panel untuk melihat respons outlet dan catatan pengukuran.</p>
+<button id="return-panel" type="button">Jalan kembali ke panel</button>
+</div>
+<div id="panel-view">
 <div class="kicker">INDIKASI PANEL · °C</div>
 <div class="readout" id="temp">--</div>
 <svg viewBox="0 0 310 102" aria-label="Tren suhu outlet sepanjang 20 detik simulasi" role="img">
@@ -41,6 +48,7 @@
 <strong>Flowmeter pompa terakhir</strong>
 <p id="flow-pair">Belum diukur. Datangi flowmeter biru pada pompa.</p>
 <small id="flow-state"></small>
+</div>
 </div>
 </section></div>
 <section class="notes"><strong>Log shift</strong><ol id="log"><li>Belum ada tindakan.</li></ol></section>

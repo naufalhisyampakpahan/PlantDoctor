@@ -151,6 +151,7 @@ const isMoving=()=>target!==null||keys.left||keys.right;
 function walkTo(n){
  if(n===loc&&!isMoving())return;
  target=new T.Vector3(station[n].x,0,.68);
+ ui();
 }
 function engage(n){
  if(n===loc&&!isMoving()){use();return;}
@@ -190,19 +191,21 @@ canvas.addEventListener("pointerup",e=>{
   }else engage(n);
   return;
  }
- const p=new T.Vector3();if(ray.ray.intersectPlane(ground,p))target=new T.Vector3(T.MathUtils.clamp(p.x,-4.84,4.72),0,T.MathUtils.clamp(p.z,.64,2.72));
+ const p=new T.Vector3();if(ray.ray.intersectPlane(ground,p)){
+  target=new T.Vector3(T.MathUtils.clamp(p.x,-4.84,4.72),0,T.MathUtils.clamp(p.z,.64,2.72));ui();
+ }
 });
-function nudge(dir){target=new T.Vector3(T.MathUtils.clamp(avatar.position.x+dir*1.04,-4.84,4.72),0,.80);}
+function nudge(dir){target=new T.Vector3(T.MathUtils.clamp(avatar.position.x+dir*1.04,-4.84,4.72),0,.80);ui();}
 for(const [id,dir] of [["left",-1],["right",1]]){
  const b=$(id);b.addEventListener("pointerdown",e=>{b.setPointerCapture(e.pointerId);keys[id]=true;nudge(dir);});
  for(const en of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(en,()=>{keys[id]=false;});
  b.addEventListener("click",e=>{if(e.detail===0)nudge(dir);});
 }
 const keyMap={ArrowLeft:"left",ArrowRight:"right",a:"left",d:"right"};
-addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();if(!e.repeat)keys[keyMap[e.key]]=true;} else if(e.key==="e"&&!e.repeat)use();else if(e.key.toLowerCase()==="q"&&!e.repeat)readFlow();});
-addEventListener("keyup",e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=false;target=null;}});
+addEventListener("keydown",e=>{if(keyMap[e.key]){e.preventDefault();if(!e.repeat){keys[keyMap[e.key]]=true;ui();}} else if(e.key==="e"&&!e.repeat)use();else if(e.key.toLowerCase()==="q"&&!e.repeat)readFlow();});
+addEventListener("keyup",e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=false;target=null;ui();}});
 function stopWalking(){keys.left=keys.right=false;target=null;}
-addEventListener("blur",stopWalking);
+addEventListener("blur",()=>{stopWalking();ui();});
 const fmt=(x,n=1)=>x.toLocaleString("id-ID",{minimumFractionDigits:n,maximumFractionDigits:n});
 const say=s=>$("message").textContent=s;
 const flowModeLabel=mode=>({restricted:"terhambat",normal:"normal",boost:"uji"})[mode];
@@ -306,15 +309,35 @@ function ui(){
  const actions={panel:"Serahkan shift",hx:"Pasang probe / ukur",pump:state.mode==="restricted"?"Pulihkan aliran normal":state.mode==="boost"?"Kembalikan ke normal":"Naikkan aliran uji",sensor:"Ganti modul pemancar"};
  const u=$("use");const moving=isMoving();u.textContent=state.closed?"Shift selesai":moving?"Sedang berjalan…":actions[loc]||"Belum dekat alat";u.disabled=!loc||moving||state.closed;
  const flowRead=$("flow-read");flowRead.hidden=loc!=="pump";flowRead.disabled=moving||state.closed||loc!=="pump";
- $("temp").textContent=fmt(indicated(state))+" °C";
- const ok=indicated(state)<=limit;$("alarm").textContent=state.closed?"SHIFT SELESAI":ok?"OUTLET DALAM BATAS":"SUHU OUTLET TINGGI";$("alarm").classList.toggle("ok",ok);
- updateEvidence();
- $("trend").setAttribute("stroke",ok?"#dfef9e":"#efad78");
+ // The panel is a physical station. Its clock and history continue in the
+ // model while the operator walks; neither live telemetry nor the panel's
+ // evidence view should be visible away from it (including in transit).
+ const atPanel=loc==="panel"&&!moving;
+ const panelView=$("panel-view"),panelAway=$("panel-away");
+ if(panelView.hidden===atPanel)panelView.hidden=!atPanel;
+ if(panelAway.hidden!==atPanel)panelAway.hidden=atPanel;
+ const alarm=$("alarm");
+ if(atPanel){
+  $("temp").textContent=fmt(indicated(state))+" °C";
+  const ok=indicated(state)<=limit;
+  alarm.textContent=state.closed?"SHIFT SELESAI":ok?"OUTLET DALAM BATAS":"SUHU OUTLET TINGGI";
+  alarm.classList.toggle("ok",ok);
+  updateEvidence();
+  $("trend").setAttribute("stroke",ok?"#dfef9e":"#efad78");
+ }else{
+  alarm.textContent=state.closed?"SHIFT SELESAI":"LIHAT PANEL";
+  const awayDetail=$("panel-away-detail");
+  const message=state.closed?"Shift sudah selesai. Kembali ke panel untuk meninjau catatan akhir.":"Simulasi dan tren tetap berjalan. Kembali ke panel untuk melihat respons outlet dan catatan pengukuran.";
+  if(awayDetail.textContent!==message)awayDetail.textContent=message;
+  alarm.classList.remove("ok");
+ }
+ alarm.classList.toggle("away",!atPanel);
  const logs=state.log.slice(-6);
  const k=logs.join("|");if(k!==logKey){logKey=k;$("log").replaceChildren(...(logs.length?logs:["Belum ada tindakan."]).map(s=>{const l=document.createElement("li");l.textContent=s;return l;}));}
 }
 $("use").onclick=use;
 $("flow-read").onclick=readFlow;
+$("return-panel").onclick=()=>walkTo("panel");
 $("new").onclick=()=>{round++;state=create(round%2?"flow":"sensor");avatar.position.set(-4.2,0,.85);stopWalking();logKey=".";say("Shift berikutnya. Gejalanya bisa sama, penyebabnya belum tentu.");loc=nearby();ui();};
 $("new").disabled=false;
 $("game").hidden=false;$("startup").hidden=true;
